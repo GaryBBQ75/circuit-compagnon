@@ -1,0 +1,25 @@
+# Circuit Compagnon
+
+Compagnon mobile pour le Novation Circuit Tracks : composer sur le téléphone, même hors ligne, et piloter le CT en direct par Web MIDI.
+
+Tout tient dans un seul fichier, `index.html`, sans dépendance externe.
+
+## Ce que fait l'app
+
+- Clips et scènes façon Ableton Note, adaptés à la logique du CT : 8 patterns par piste, chaînes, 16 scènes, séquence de scènes.
+- Mêmes gestes partout : toucher pour lancer, deux fois pour ouvrir, maintenir jusqu'au rond plein pour attraper ou enregistrer, glisser pour enchaîner.
+- Import des packs `.circuittrackspack` (patchs et samples), avec un son au plus proche du CT.
+- Mixer et effets du CT : volumes, reverb et delay globaux avec envoi par piste, sidechain, filtre master.
+- Jeu tactile : pad XY (filtre et espace), delay lancé depuis le nom d'une piste, roulements de drum à deux doigts.
+- Réglages en double synchronisés en direct.
+- Bibliothèque de projets avec versions, sauvegarde locale.
+
+## Lancer
+
+Ouvrir `index.html` dans Chrome (ordinateur ou Android). Web MIDI n'existe pas dans Safari sur iPhone.
+
+## À vérifier sur le vrai CT
+
+- Réception des NRPN (reverb, sidechain, coupure des effets).
+- Table des temps du delay (le temps et le ping-pong ne jouent que sur le téléphone).
+- Format des projets `.ncs` (pas encore décodé).
