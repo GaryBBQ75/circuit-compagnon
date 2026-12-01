@@ -25,6 +25,3 @@ Ouvrir `index.html` dans Chrome (ordinateur ou Android). Web MIDI n'existe pas d
 - Table des temps du delay (le temps et le ping-pong ne jouent que sur le téléphone).
 - Format des projets `.ncs` (pas encore décodé).
 
-## Crédits
-
-L'envoi des samples reprend `tracks_core.js` de [jrice11/circuit-tracks-samples](https://github.com/jrice11/circuit-tracks-samples), licence MIT, Copyright (c) 2026 jrice11.
