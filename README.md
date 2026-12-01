@@ -11,6 +11,7 @@ Tout tient dans un seul fichier, `index.html`, sans dépendance externe.
 - Import des packs `.circuittrackspack` (patchs et samples), avec un son au plus proche du CT.
 - Mixer et effets du CT : volumes, reverb et delay globaux avec envoi par piste, sidechain, filtre master.
 - Jeu tactile : pad XY (filtre et espace), delay lancé depuis le nom d'une piste, roulements de drum à deux doigts.
+- Sons : studio (micro, import, découpe en tranches), lanceur de samples sur le CT, envoi des samples au CT sans Novation Components, avec sauvegarde et relecture.
 - Réglages en double synchronisés en direct.
 - Bibliothèque de projets avec versions, sauvegarde locale.
 
@@ -23,3 +24,7 @@ Ouvrir `index.html` dans Chrome (ordinateur ou Android). Web MIDI n'existe pas d
 - Réception des NRPN (reverb, sidechain, coupure des effets).
 - Table des temps du delay (le temps et le ping-pong ne jouent que sur le téléphone).
 - Format des projets `.ncs` (pas encore décodé).
+
+## Crédits
+
+L'envoi des samples reprend `tracks_core.js` de [jrice11/circuit-tracks-samples](https://github.com/jrice11/circuit-tracks-samples), licence MIT, Copyright (c) 2026 jrice11.

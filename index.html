@@ -26,7 +26,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 main{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 .view.on{display:flex}
-.bar{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--p1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+.bar{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--p1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 .bar .ib{height:54px}
 .bar .ib.off{opacity:.28}
 .bar .ib.sel{color:var(--acc)}
@@ -129,6 +129,8 @@ main{flex:1;position:relative;overflow:hidden}
 .sb{overflow-y:auto;padding:6px 16px 22px}
 .rowi{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln)}
 .rowi>span{flex:1}
+.lnG{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.lnG button{position:relative;height:52px;border-radius:8px;background:var(--p1);font-size:11.5px;color:#888;padding:14px 4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;touch-action:none}.lnG button.f{background:var(--p2);color:var(--ink)}.lnG button.hit{background:var(--acc);color:#000}.lnG i{position:absolute;left:5px;top:3px;font-style:normal;font-size:10px;color:#777}.lnG b{position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#888}.lnG b.ok{background:#4da3ff}
+.smW{width:100%;height:150px;margin-top:8px;border-radius:10px;background:var(--p1);touch-action:none;display:block}.pill.rec.on{background:#ff3b3b;color:#fff}.prog{height:6px;border-radius:3px;background:var(--p2);margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc)}
 .pills{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .pill{flex:none;min-width:44px;height:40px;padding:0 14px;border-radius:20px;background:var(--p3);font-weight:500}
 .pill.on{background:#eee;color:#111}
@@ -248,6 +250,28 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
     </div>
   </div>
 
+  <div class="sheet" id="shSmp" style="height:90%">
+    <div class="sh"><span></span><h2>Sons</h2><button class="ok" data-close>OK</button></div>
+    <div class="sb">
+      <div class="pills" id="snTabs"><button class="pill" data-sn="l">Lanceur</button><button class="pill" data-sn="s">Studio</button><button class="pill" data-sn="c">Envoyer au CT</button></div>
+      <div id="sn_l"><div class="rowi"><span>Joue sur</span><div style="display:flex;gap:4px" id="lnD"></div></div>
+        <div class="rowi"><span>Jouer le sample en entier</span><button class="tg" id="tgFull" aria-label="Sample en entier"></button></div>
+        <div class="lnG" id="lnG"></div><p class="note">Toucher : joue le sample sur le CT et le téléphone. Maintenir : le retoucher dans Studio. Point bleu : ton son, déjà sur le CT. Point gris : pas encore envoyé.</p></div>
+      <div id="sn_s" hidden><div class="pills"><button class="pill rec" id="smRec">Enregistrer</button><button class="pill" id="smImp">Importer</button><button class="pill" id="smPlay">Écouter</button><button class="pill" id="smTrim">Couper les blancs</button></div><input type="file" id="smFile" accept="audio/*" hidden>
+        <canvas class="smW" id="smW"></canvas><p class="note" id="smInfo"></p>
+        <p class="note">Découper</p><div class="pills" id="smSl"></div>
+        <div class="rowi"><span>Nom</span><input type="text" id="smName" maxlength="16" style="width:55%"></div>
+        <p class="note" id="smDest"></p><div class="pills"><button class="pill on" id="smKeep">Garder</button></div>
+        <p class="note">Glisse les poignées blanches pour garder le bon morceau. Touche la forme d'onde pour écouter, ou une tranche pour l'écouter seule.</p></div>
+      <div id="sn_c" hidden><p class="note" id="ctState2"></p><div class="pills"><button class="pill" id="ctGet">Lire les packs du CT</button><button class="pill" id="ctNm">Lire les noms</button></div>
+        <p class="note">Pack chargé sur le CT</p><div class="pills" id="ctPk"></div>
+        <p class="note">À envoyer</p><div id="ctList"></div>
+        <div class="pills"><button class="pill on" id="ctSend">Envoyer</button><button class="pill" id="ctRes">Remettre les anciens</button></div>
+        <div class="prog" id="ctProg" hidden><i></i></div><p class="note" id="ctMsg"></p>
+        <p class="note" id="ctTime"></p>
+        <p class="note">Sans Novation Components. Avant d'écraser un sample, l'app le sauvegarde sur le téléphone, puis relit chaque son sur le CT pour vérifier. Pendant l'envoi, le CT affiche un écran d'échange et ses boutons sont bloqués.</p></div>
+    </div>
+  </div>
   <div class="sheet" id="shPre" style="height:88%">
     <div class="sh"><span></span><h2 id="preT">Sons</h2><button class="ok" data-close>OK</button></div>
     <div class="sb"><div class="pg" id="prePg"></div><div class="pl" id="preL"></div><div id="preEmpty" hidden><p class="note">Pour jouer les mêmes sons que ton CT, importe le pack que tu as chargé dessus (fichier .circuittrackspack, celui de Components).</p><div class="pills"><button class="pill" data-imp>Importer un pack</button></div></div></div>
@@ -269,9 +293,474 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
   <button class="ib" id="bRedo" aria-label="Rétablir"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h2"/></svg></button>
   <button class="ib" id="bSes" aria-label="Grille des clips"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
   <button class="ib" id="bMix" aria-label="Mixer"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg></button>
+  <button class="ib" id="bSons" aria-label="Sons et samples"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></svg></button>
   <button class="ib" id="bRec" aria-label="Enregistrer"><span class="dot"><i></i></span></button>
   <button class="ib" id="bPlay" aria-label="Lecture"></button>
 </nav>
+<script>
+/* tracks_core.js de jrice11/circuit-tracks-samples, licence MIT, Copyright (c) 2026 jrice11 */
+// Circuit Tracks sample protocol, shared by index.html (WebMIDI on the phone) and by the PC test
+// test/run.sh. It is a port of tools/tracks_samples.py, which was checked byte for byte against a USB
+// capture of Novation Components uploading a sample. Nothing here touches the hardware: every function that
+// talks to the Tracks takes a `port` object with
+//   drain()              forget anything received so far
+//   send(bytes)          send one sysex message (Uint8Array)
+//   next(timeoutMs)      promise of the next received sysex message, or null after the timeout
+"use strict";
+(function (root) {
+  const H = [0xF0, 0x00, 0x20, 0x29, 0x01, 0x64];   // sysex start, Novation, synth, Circuit Tracks
+  const CHUNK = 8192;                               // raw bytes carried by one data message
+  const RATE = 48000;
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(data) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  // `value` as `count` 4-bit nibbles, most significant first (plain arithmetic: values can pass 31 bits).
+  function nib(value, count) {
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(Math.floor(value / Math.pow(16, count - 1 - i)) % 16);
+    return out;
+  }
+
+  function unnib(nibbles) {
+    let v = 0;
+    for (const n of nibbles) v = v * 16 + n;
+    return v;
+  }
+
+  // 8-bit bytes -> 7-bit safe: a byte holding the top bits of the next 7 bytes (bit j = byte j), then those 7 bytes.
+  function encode7(data) {
+    const out = [];
+    for (let i = 0; i < data.length; i += 7) {
+      const n = Math.min(7, data.length - i);
+      let msb = 0;
+      for (let j = 0; j < n; j++) msb |= (data[i + j] >> 7) << j;
+      out.push(msb);
+      for (let j = 0; j < n; j++) out.push(data[i + j] & 0x7F);
+    }
+    return Uint8Array.from(out);
+  }
+
+  // Inverse of encode7; the last group may be short.
+  function decode7(data) {
+    const out = [];
+    for (let i = 0; i < data.length; i += 8) {
+      const msb = data[i];
+      for (let j = 1; j < 8 && i + j < data.length; j++) out.push(data[i + j] | (((msb >> (j - 1)) & 1) << 7));
+    }
+    return Uint8Array.from(out);
+  }
+
+  function concat(...parts) {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+
+  const bytes = (a) => Uint8Array.from(a);
+  // Item types seen in a USB capture of Novation Components copying a pack.
+  const SAMPLE = 0x05, PROJECT = 0x03, PATCH = 0x04;
+  const sel = (pack, slot, item = SAMPLE) => [item, pack, slot];
+  const ZEROS8 = [0, 0, 0, 0, 0, 0, 0, 0];
+  const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  const hex = (a) => Array.from(a, (b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+
+  // The messages of one upload in order (start, data chunks, end, name) and the acknowledgement expected after each.
+  function buildUpload(pack, slot, wav, name, item = SAMPLE) {
+    const s = sel(pack, slot, item);
+    const nameBytes = name === null ? null : Array.from(name, (ch) => ch.charCodeAt(0) & 0x7F);
+    const msgs = [bytes([...H, 0x03, 0x01, ...ZEROS8, ...s, 0x01, ...nib(wav.length, 8), 0xF7])];
+    const acks = [bytes([...H, 0x03, 0x04, ...ZEROS8, ...s, 0xF7])];
+    let n = 0;
+    for (let off = 0; off < wav.length; off += CHUNK) {
+      n++;
+      msgs.push(concat(bytes([...H, 0x03, 0x02, ...nib(n, 8), ...s]), encode7(wav.subarray(off, off + CHUNK)), bytes([0xF7])));
+      acks.push(bytes([...H, 0x03, 0x04, ...nib(n, 8), ...s, 0xF7]));
+    }
+    msgs.push(bytes([...H, 0x03, 0x03, ...nib(n + 1, 8), ...s, ...nib(crc32(wav), 8), 0xF7]));
+    acks.push(bytes([...H, 0x03, 0x04, ...nib(n + 1, 8), ...s, 0xF7]));
+    if (nameBytes !== null) {
+      msgs.push(bytes([...H, 0x03, 0x07, ...s, ...nameBytes, 0xF7]));
+      acks.push(bytes([...H, 0x03, 0x04, ...ZEROS8, ...s, 0xF7]));
+    }
+    return { msgs, acks };
+  }
+
+  // Replies to a sample request -> WAV bytes, or null if the slot sent no sample. Throws on a bad transfer.
+  function parseDownload(replies, pack, slot, item = SAMPLE) {
+    const chunks = new Map();
+    const want = bytes(sel(pack, slot, item));
+    let size = null, crc = null, count = null;
+    for (const m of replies) {
+      if (m.length < 20 || !same(m.subarray(0, 6), bytes(H)) || !same(m.subarray(16, 19), want) || m[6] !== 0x03) continue;
+      if (m[7] === 0x01) size = unnib(m.subarray(20, 28));          // m[19] is a flag byte (1)
+      else if (m[7] === 0x02) chunks.set(unnib(m.subarray(8, 16)), decode7(m.subarray(19, m.length - 1)));
+      else if (m[7] === 0x03) { count = unnib(m.subarray(8, 16)); crc = unnib(m.subarray(19, 27)); }
+    }
+    if (!chunks.size) return null;
+    const got = Array.from(chunks.keys()).sort((a, b) => a - b);
+    if (count === null || got.length !== count - 1 || got.some((v, i) => v !== i + 1)) {
+      throw new Error("incomplete transfer: got chunks " + got.join(",") + ", end says " + count);
+    }
+    const data = concat(...got.map((i) => chunks.get(i)));
+    if (size !== null && data.length !== size) throw new Error("size mismatch: " + data.length + " received, start says " + size);
+    if (crc !== null && crc32(data) !== crc) throw new Error("crc mismatch");
+    return data;
+  }
+
+  // Koala pad name -> slot 0-63: bank letter A-D plus pad 1-16, so A01 -> 0 and D16 -> 63. null if it is not one.
+  function koalaSlot(name) {
+    const m = /^([A-Da-d])0*(\d{1,2})(?!\d)/.exec(name);
+    if (!m || +m[2] < 1 || +m[2] > 16) return null;
+    return (m[1].toUpperCase().charCodeAt(0) - 65) * 16 + +m[2] - 1;
+  }
+
+  // The name Components gives a sample: wire slot number, underscore, file name, at most 22 characters.
+  // The number decides which slot the sample lands in, so a leading "NN_" in the file name is replaced.
+  function defaultName(slot, fileName) {
+    const base = fileName.split(/[\\/]/).pop().replace(/[^A-Za-z0-9_.\- ]/g, "_").replace(/^\d+_/, "");
+    let name = String(slot).padStart(2, "0") + "_" + base;
+    if (name.length > 22) {
+      const dot = name.lastIndexOf(".");
+      const ext = dot > 0 ? name.slice(dot) : "";
+      const stem = dot > 0 ? name.slice(0, dot) : name;
+      name = stem.slice(0, 22 - ext.length) + ext;
+    }
+    return name;
+  }
+
+
+  // File name order that treats numbers as numbers: "kick 2" comes before "kick 10".
+  const byName = (a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });
+
+  // [{slot, file}] for any file names: the first free slots (0-63) in name order. `used` lists the slots in use.
+  function planFree(files, used) {
+    const taken = new Set(used);
+    const free = [];
+    for (let s = 0; s < 64; s++) if (!taken.has(s)) free.push(s);
+    if (files.length > free.length) throw new Error("only " + free.length + " free slots in this pack, and you chose " + files.length + " files");
+    return files.slice().sort(byName).map((f, i) => ({ slot: free[i], file: f }));
+  }
+
+  // [{slot, file}] sorted by slot: from the Koala names, or consecutive slots from `start` (0-based) in name order.
+  function planBulk(files, start) {
+    const sorted = files.slice().sort(byName);
+    let plan;
+    if (start === null || start === undefined) {
+      plan = sorted.map((f) => ({ slot: koalaSlot(f.name), file: f }));
+      const bad = plan.filter((p) => p.slot === null).map((p) => p.file.name);
+      if (bad.length) throw new Error("not Koala pad names (A01 .. D16): " + bad.join(", ") + ". Rename them, or use \"fill from slot\".");
+    } else {
+      plan = sorted.map((f, i) => ({ slot: start + i, file: f }));
+    }
+    const slots = plan.map((p) => p.slot);
+    const dup = slots.filter((s, i) => slots.indexOf(s) !== i);
+    if (dup.length) throw new Error("two files map to the same slot: " + Array.from(new Set(dup)).map((s) => s + 1).join(", "));
+    if (slots.length && (Math.min(...slots) < 0 || Math.max(...slots) > 63)) throw new Error("that would go past slot 64");
+    return plan.sort((a, b) => a.slot - b.slot);
+  }
+
+  // Any audio file's bytes -> a 16-bit mono 48 kHz WAV with a plain 44-byte header (needs a browser's Web Audio).
+  async function toTracksWav(arrayBuffer) {
+    const buf = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(arrayBuffer);   // resampled to 48 kHz
+    const n = buf.length, chans = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    const out = new Uint8Array(44 + n * 2), dv = new DataView(out.buffer);
+    const tag = (o, s) => { for (let i = 0; i < 4; i++) out[o + i] = s.charCodeAt(i); };
+    tag(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); tag(8, "WAVE"); tag(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, RATE, true); dv.setUint32(28, RATE * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    tag(36, "data"); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (const ch of chans) s += ch[i];
+      s = Math.max(-1, Math.min(1, s / chans.length));
+      dv.setInt16(44 + i * 2, Math.round(s < 0 ? s * 32768 : s * 32767), true);
+    }
+    return out;
+  }
+
+  // ---- talking to the Tracks through a `port` (see the top of this file) ----
+
+  // Send `msg`, return every reply, ending `quiet` ms after the last one.
+  async function ask(port, msg, first = 2000, quiet = 500) {
+    port.drain();
+    port.send(msg);
+    const out = [];
+    let m = await port.next(first);
+    while (m) { out.push(m); m = await port.next(quiet); }
+    return out;
+  }
+
+  // Exchange Mode for the length of `fn`; it is always left again, even if `fn` throws.
+  async function withExchange(port, fn) {
+    await ask(port, bytes([...H, 0x03, 0x40, 0xF7]));
+    try {
+      return await fn();
+    } finally {
+      await ask(port, bytes([...H, 0x03, 0x41, 0xF7]), 3000, 500);
+    }
+  }
+
+  // The read-only queries Novation Components sends before a write; without them the Tracks acknowledged an
+  // upload but did not keep the sample.
+  async function openPack(port, pack) {
+    for (const q of [[0x0B, 0x01], [0x09, 0x01, 0x00], [0x09, 0x01, 0x01], [0x0B, 0x02], [0x0B, 0x05, pack]]) {
+      await ask(port, bytes([...H, 0x03, ...q, 0xF7]), 1000, 300);
+    }
+  }
+
+  const text = (a) => String.fromCharCode(...a);
+
+  // {pack id: pack name}
+  async function packNames(port) {
+    const packs = {};
+    for (const m of await ask(port, bytes([...H, 0x03, 0x0B, 0x02, 0xF7]))) {
+      if (m.length > 10 && same(m.subarray(4, 9), bytes([0x01, 0x64, 0x03, 0x0C, 0x02]))) packs[m[9]] = text(m.subarray(10, m.length - 1));
+    }
+    return packs;
+  }
+
+  // {wire slot: sample name} for a pack, from the Tracks' own listing.
+  async function slotNames(port, pack) {
+    const names = {};
+    for (const m of await ask(port, bytes([...H, 0x03, 0x0B, 0x05, pack, 0xF7]))) {
+      if (m.length > 11 && m[6] === 0x03 && m[7] === 0x0C && m[8] === 0x05 && m[9] === pack) names[m[10]] = text(m.subarray(11, m.length - 1));
+    }
+    return names;
+  }
+
+  // The sample in a slot as WAV bytes (size and CRC checked), or null if the slot is empty.
+  async function fetchSample(port, pack, slot, item = SAMPLE) {
+    port.drain();
+    port.send(bytes([...H, 0x03, 0x01, ...ZEROS8, ...sel(pack, slot, item), 0x02, 0xF7]));
+    const first = await port.next(3000);
+    if (!first) throw new Error("no reply from the Tracks");
+    if (first[6] === 0x03 && first[7] === 0x06) return null;
+    const msgs = [first];
+    while (!(msgs[msgs.length - 1][6] === 0x03 && msgs[msgs.length - 1][7] === 0x03)) {
+      const m = await port.next(3000);
+      if (!m) throw new Error("the transfer stalled");
+      msgs.push(m);
+    }
+    return parseDownload(msgs, pack, slot, item);
+  }
+
+  // Send each message and wait for the Tracks' matching acknowledgement before the next one.
+  async function sendUpload(port, msgs, acks, progress) {
+    for (let i = 0; i < msgs.length; i++) {
+      port.send(msgs[i]);
+      const got = await port.next(10000);          // the end message takes about half a second
+      if (!same(got, acks[i])) {
+        throw new Error("message " + (i + 1) + " of " + msgs.length + " was not acknowledged (got " + (got ? hex(got) : "nothing") + ")");
+      }
+      if (progress) progress(i + 1, msgs.length);
+    }
+  }
+
+  // Erase one slot: 03 08 <05 pack slot>, found by trying candidates on a test sample.
+  async function deleteSlot(port, pack, slot, item = SAMPLE) {
+    const ack = bytes([...H, 0x03, 0x04, ...ZEROS8, ...sel(pack, slot, item), 0xF7]);
+    const reply = await ask(port, bytes([...H, 0x03, 0x08, ...sel(pack, slot, item), 0xF7]), 2000, 300);
+    if (!reply.some((r) => same(r, ack))) throw new Error("delete of slot " + (slot + 1) + " was not acknowledged");
+    if ((await fetchSample(port, pack, slot, item)) !== null) throw new Error("slot " + (slot + 1) + " still holds an item after the delete");
+  }
+
+  // ---- whole packs ----
+  // From a USB capture of Novation Components making a blank pack and sending it over a pack ("Overwrite Pack"), plus
+  // tests on a throwaway pack. A pack is its name (03 07 02 <pack> <ascii>) and a 2-byte item of type 7, slot 0.
+  // 03 0D <type> <pack> <slot> asks for the CRC-32 of one item (an empty slot answers 03 05 ... 07); it does not erase.
+  // The Tracks has no remove-from-the-list message that was seen, so "clearing" a pack deletes every item in it and
+  // leaves an empty pack in the list.
+  const PACK_META = 0x07, PACK_NAME = 0x02, MAX_PACK_NAME = 30;
+  const SLOT_COUNTS = [[PROJECT, 64], [PATCH, 16], [SAMPLE, 64]];
+
+  // The name stored for a pack: its id minus one (not below 0), two digits, underscore, name (pack 29 -> 28_name).
+  function packLabel(pack, name) {
+    const clean = String(name).replace(/[^A-Za-z0-9_.() -]/g, "_").trim() || "New Pack";
+    return (String(Math.max(pack - 1, 0)).padStart(2, "0") + "_" + clean).slice(0, MAX_PACK_NAME);
+  }
+
+  // [projects, patches, samples] the Tracks says a pack holds, from the 03 0B 03|04|05 queries.
+  async function packCounts(port, pack) {
+    const out = {};
+    for (const k of [3, 4, 5]) {
+      for (const m of await ask(port, bytes([...H, 0x03, 0x0B, k, pack, 0xF7]), 1000, 250)) {
+        if (m.length > 11 && m[6] === 0x03 && m[7] === 0x0B && m[8] === k && m[9] === pack) out[k] = m[10];
+      }
+    }
+    if (out[3] === undefined || out[4] === undefined || out[5] === undefined) throw new Error("the Tracks did not report the contents of pack " + pack);
+    return [out[3], out[4], out[5]];
+  }
+
+  // The CRC-32 of the item in a slot, or null if the slot is empty.
+  async function itemCrc(port, pack, slot, item) {
+    port.drain();
+    port.send(bytes([...H, 0x03, 0x0D, ...sel(pack, slot, item), 0xF7]));
+    const r = await port.next(3000);
+    if (r === null) throw new Error("no answer about slot " + (slot + 1) + " of type " + item);
+    if (r[6] === 0x03 && r[7] === 0x05) return null;
+    if (r[6] === 0x03 && r[7] === 0x0D && same(r.subarray(8, 11), bytes(sel(pack, slot, item))) && r.length >= 20) return unnib(r.subarray(11, 19));
+    throw new Error("unexpected answer about slot " + (slot + 1) + " of type " + item + ": " + hex(r));
+  }
+
+  // Delete one item if the slot holds one, and check it is gone. Returns true if something was deleted.
+  async function eraseSlot(port, pack, slot, item) {
+    if ((await itemCrc(port, pack, slot, item)) === null) return false;
+    await deleteSlot(port, pack, slot, item);
+    if ((await itemCrc(port, pack, slot, item)) !== null) throw new Error("slot " + (slot + 1) + " of type " + item + " is still occupied after the delete");
+    return true;
+  }
+
+  async function writePackMeta(port, pack) {
+    await itemCrc(port, pack, 0, PACK_META);          // Components asks first, as it does for every item
+    const { msgs, acks } = buildUpload(pack, 0, bytes([0, 0]), null, PACK_META);
+    await sendUpload(port, msgs, acks);
+  }
+
+  async function setPackName(port, pack, label) {
+    const ack = bytes([...H, 0x03, 0x04, ...ZEROS8, PACK_NAME, pack, 0x00, 0xF7]);
+    const reply = await ask(port, bytes([...H, 0x03, 0x07, PACK_NAME, pack, ...Array.from(label, (c) => c.charCodeAt(0) & 0x7F), 0xF7]), 2000, 400);
+    if (!reply.some((r) => same(r, ack))) throw new Error("the Tracks did not accept the name for pack " + pack);
+  }
+
+  // Make a new empty pack in an unused id. Needs Exchange Mode. Refuses an id that is already a pack.
+  async function createPack(port, pack, name) {
+    if ((await packNames(port))[pack] !== undefined) throw new Error("pack " + pack + " already exists");
+    const label = packLabel(pack, name);
+    await ask(port, bytes([...H, 0x03, 0x0B, 0x03, pack, 0xF7]), 1000, 250);
+    await writePackMeta(port, pack);
+    await setPackName(port, pack, label);
+    if ((await packNames(port))[pack] !== label) throw new Error("pack " + pack + " was written but is not in the pack list as " + label);
+    return label;
+  }
+
+  // Change only the name. Needs Exchange Mode.
+  async function renamePack(port, pack, name) {
+    if ((await packNames(port))[pack] === undefined) throw new Error("pack " + pack + " does not exist");
+    const label = packLabel(pack, name);
+    await setPackName(port, pack, label);
+    if ((await packNames(port))[pack] !== label) throw new Error("the name of pack " + pack + " did not change");
+    return label;
+  }
+
+  // Overwrite a pack with an empty one: delete every project, patch and sample, then the pack item and the name.
+  // progress(done, total) is optional. Returns {label, removed}.
+  async function clearPack(port, pack, name, progress) {
+    if ((await packNames(port))[pack] === undefined) throw new Error("pack " + pack + " does not exist");
+    const label = packLabel(pack, name);
+    for (const k of [3, 5, 4]) await ask(port, bytes([...H, 0x03, 0x0B, k, pack, 0xF7]), 1000, 250);
+    const total = SLOT_COUNTS.reduce((n, [, c]) => n + c, 0);
+    let removed = 0, done = 0;
+    for (const [item, count] of SLOT_COUNTS) {
+      for (let slot = 0; slot < count; slot++) {
+        if (await eraseSlot(port, pack, slot, item)) removed++;
+        if (progress) progress(++done, total);
+      }
+    }
+    await writePackMeta(port, pack);
+    await setPackName(port, pack, label);
+    const left = await packCounts(port, pack);
+    if (left.some((n) => n !== 0)) throw new Error("pack " + pack + " still holds " + left.join("/") + " projects/patches/samples after the clear");
+    return { label, removed };
+  }
+
+  // ---- projects (item type 3) and synth patches (item type 4) ----
+  // Every one of the 128 projects read from the author's Tracks was exactly this size and began with the text USER.
+  const PROJECT_SIZE = 160780;
+
+  // The name stored inside a project (16 bytes in, after USER and a header) or a patch (at the start). Only a guide.
+  function itemName(data) {
+    const raw = text(data.subarray(...(data.length > 3 && text(data.subarray(0, 4)) === "USER" ? [16, 32] : [0, 16])));
+    return raw.replace(/[^\x20-\x7E]/g, "?").replace(/\s+$/, "");
+  }
+
+  // The name Components sends with a project: wire slot number, underscore, the project's own name, .ncs.
+  function projectName(slot, data) {
+    return String(slot).padStart(2, "0") + "_" + itemName(data).replace(/[^A-Za-z0-9_.\- ]/g, "_") + ".ncs";
+  }
+
+  function checkProject(data) {
+    if (!(data instanceof Uint8Array) || data.length !== PROJECT_SIZE || text(data.subarray(0, 4)) !== "USER") {
+      throw new Error("this is not a project saved from a Tracks (expected " + PROJECT_SIZE + " bytes starting with USER, got " +
+        (data && data.length) + " bytes)");
+    }
+  }
+
+  // Write one project the way Components does (a 03 0D prepare message, then start, chunks, end, name) and read it
+  // back. Needs Exchange Mode. Refuses a used slot unless `overwrite`. progress(i, n) is optional.
+  async function uploadProject(port, pack, slot, data, opts) {
+    const o = Object.assign({ overwrite: false, progress: null }, opts);
+    checkProject(data);
+    await openPack(port, pack);
+    const old = await fetchSample(port, pack, slot, PROJECT);
+    if (old !== null && !o.overwrite) throw new Error("project slot " + (slot + 1) + " already holds a project; nothing written");
+    await ask(port, bytes([...H, 0x03, 0x0D, ...sel(pack, slot, PROJECT), 0xF7]), 1000, 300);
+    const { msgs, acks } = buildUpload(pack, slot, data, projectName(slot, data), PROJECT);
+    await sendUpload(port, msgs, acks, o.progress);
+    const back = await fetchSample(port, pack, slot, PROJECT);
+    if (!back || !same(back, data)) throw new Error("project slot " + (slot + 1) + " was acknowledged but reads back different");
+  }
+
+  // The projects of a pack as [{slot, data, name}], read one by one. onItem(slot, name) is optional.
+  async function readProjects(port, pack, onItem) {
+    const out = [];
+    for (let s = 0; s < 64; s++) {
+      const data = await fetchSample(port, pack, s, PROJECT);
+      if (data === null) continue;
+      out.push({ slot: s, data, name: itemName(data) });
+      if (onItem) onItem(s, itemName(data));
+    }
+    return out;
+  }
+
+  // Upload jobs [{slot, wav, name}] to a pack, one at a time, each read back and compared. Stops at the first
+  // failure (the ones before it stay written and verified). Refuses used slots unless `overwrite`.
+  async function bulkUpload(port, pack, jobs, opts) {
+    const o = Object.assign({ overwrite: false, onStep: () => {}, onProgress: null }, opts);
+    return withExchange(port, async () => {
+      await openPack(port, pack);
+      const used = [];
+      for (const j of jobs) if ((await fetchSample(port, pack, j.slot)) !== null) used.push(j.slot + 1);
+      if (used.length && !o.overwrite) throw new Error("slots already in use: " + used.join(", ") + ". Nothing written.");
+      for (const j of jobs) {
+        const { msgs, acks } = buildUpload(pack, j.slot, j.wav, j.name);
+        o.onStep(j, "sending");
+        await sendUpload(port, msgs, acks, o.onProgress ? (i, n) => o.onProgress(j, i, n) : null);
+        const back = await fetchSample(port, pack, j.slot);
+        if (!back || !same(back, j.wav)) throw new Error("slot " + (j.slot + 1) + " was acknowledged but reads back different (" + (back ? back.length + " bytes" : "empty") + ")");
+        o.onStep(j, "verified");
+      }
+      return jobs.length;
+    });
+  }
+
+  root.TracksCore = {
+    H, CHUNK, RATE, crc32, nib, unnib, encode7, decode7, concat, bytes, sel, same, hex,
+    buildUpload, parseDownload, koalaSlot, defaultName, planFree, planBulk, toTracksWav,
+    ask, withExchange, openPack, packNames, slotNames, fetchSample, sendUpload, deleteSlot, bulkUpload,
+    SAMPLE, PROJECT, PATCH, PROJECT_SIZE, itemName, projectName, checkProject, uploadProject, readProjects,
+    PACK_META, PACK_NAME, MAX_PACK_NAME, SLOT_COUNTS, packLabel, packCounts, itemCrc, eraseSlot, writePackMeta, setPackName,
+    createPack, renamePack, clearPack,
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+</script>
 <script>
 {
 const $=id=>document.getElementById(id),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -325,7 +814,7 @@ $('bRedo').onclick=()=>{if(!R.length)return;H.push(JSON.stringify(P));restore(R.
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1100)}
 
 /* MIDI */
-function send(b,t){if(!S.out)return;try{t&&t>performance.now()?S.out.send(b,t):S.out.send(b)}catch(e){}}
+function send(b,t){if(!S.out||U.xchg)return;try{t&&t>performance.now()?S.out.send(b,t):S.out.send(b)}catch(e){}}
 function nrpn(ch,msb,lsb,v,t){send([0xB0|ch,99,msb],t);send([0xB0|ch,98,lsb],t);send([0xB0|ch,6,clamp(Math.round(v),0,127)],t)}
 function midiParam(ti,key,v,t){const T=P.tracks[ti];let ch=null,cc=null;
   if(T.k==='s'){if(/^m\d$/.test(key)){ch=CH.s[T.i];cc=MACRO[+key[1]]}else if(SCC[key]){ch=CH.sess;cc=SCC[key][T.i]}}
@@ -351,9 +840,9 @@ function unzip(ab){const dv=new DataView(ab),u8=new Uint8Array(ab);let e=u8.leng
 async function loadPack(ab,keep){const z=unzip(ab);if(!z.has('index.json'))throw new Error('index');const ix=JSON.parse(await z.get('index.json',true));
   const patches=await Promise.all((ix.patches||[]).map(async p=>{const b=new Uint8Array(await z.get(p.url));return{name:p.name,d:b.slice(11,351)}}));
   const samples=await Promise.all((ix.samples||[]).map(async x=>({name:prettyS(x.name),raw:await z.get(x.url),buf:null})));
-  for(const k in PPC)delete PPC[k];PACK={name:ix.name||'Pack',patches,samples};if(keep)idbSet('pack',ab);decodePack();
+  for(const k in PPC)delete PPC[k];PACK={name:ix.name||'Pack',patches,samples};if(keep){idbSet('pack',ab);applyUser()}decodePack();
   P.tracks.forEach((T,ti)=>{if(T.k==='s'&&T.patch==null)T.patch=T.i;applyPatch(ti,false)});renderAll();return PACK}
-function decodePack(){if(!AC||!PACK)return;PACK.samples.forEach(x=>{if(!x.buf&&!x.dec){x.dec=1;AC.decodeAudioData(x.raw.slice(0)).then(b=>{x.buf=b}).catch(()=>{})}})}
+function decodePack(){if(!AC||!PACK)return;PACK.samples.forEach(x=>{if(x&&x.raw&&!x.buf&&!x.dec){x.dec=1;AC.decodeAudioData(x.raw.slice(0)).then(b=>{x.buf=b}).catch(()=>{})}})}
 const INIT=(()=>{const d=new Uint8Array(340);const set=(o,v)=>d[o]=v;set(35,64);set(36,2);set(45,2);[42,43,44,51,52,53].forEach(o=>set(o,64));set(54,127);set(58,64);set(59,64);set(63,1);set(64,127);set(65,127);set(68,64);
   set(69,64);set(70,2);set(71,90);set(72,127);set(73,40);set(74,64);set(75,2);set(76,75);set(77,35);set(78,45);set(105,64);set(106,64);set(107,64);set(108,64);set(109,64);set(110,64);for(let m=0;m<8;m++){const b=204+17*m;for(let k=0;k<4;k++){d[b+3+4*k]=127;d[b+4+4*k]=64}}return d})();
 const isEmptyPatch=i=>PACK&&PACK.patches[i]&&PACK.patches[i].d.length<340;
@@ -785,7 +1274,7 @@ $('revD').oninput=e=>{fxDef();P.fx.rd=+e.target.value;clearTimeout(applyFx.t);ap
 $('delF').oninput=e=>{fxDef();P.fx.df=+e.target.value;if(DELFB)DELFB.gain.value=P.fx.df/127*.72;nrpn(CH.sess,1,8,P.fx.df);save()};
 
 /* Connexion au CT */
-function onMsg(e){const d=e.data,st=d[0],ty=st&0xF0,ch=st&15;
+function onMsg(e){const d=e.data;if((d[0]===0xF0||SX.part)&&sxIn(d))return;const st=d[0],ty=st&0xF0,ch=st&15;
   if(ty===0x90&&d[2]>0){let ti=-1,n=d[1];if(ch===CH.s[0])ti=0;else if(ch===CH.s[1])ti=1;else if(ch===CH.drum){const i=DNOTE.indexOf(n);if(i>=0)ti=2+i}if(ti<0)return;
     FL[ti]=performance.now();padFlash(ti,n);if(U.rec&&S.play){const nn=recNote(ti,n,d[2]);if(nn&&ti<2)nn.l=2}}
   else if(ty===0xB0){const s=CH.s.indexOf(ch);if(s>=0){const i=MACRO.indexOf(d[1]);if(i>=0){P.tracks[s].mac[i]=d[2];audioParam(s);kDirty=true}}}}
@@ -796,7 +1285,7 @@ function setOut(id){S.out=id?S.acc.outputs.get(id)||null:null;if(S.out){U.snd=fa
 function setIn(id){if(S.inp)S.inp.onmidimessage=null;S.inp=id?S.acc.inputs.get(id)||null:null;if(S.inp)S.inp.onmidimessage=onMsg}
 function upCt(){$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté'}
 $('outSel').onchange=e=>setOut(e.target.value);$('inSel').onchange=e=>setIn(e.target.value);
-$('ctCon').onclick=async()=>{if(!navigator.requestMIDIAccess){$('ctState').textContent='Web MIDI absent de ce navigateur';return}try{S.acc=await navigator.requestMIDIAccess({sysex:false});S.acc.onstatechange=listPorts;listPorts()}catch(e){$('ctState').textContent='Accès MIDI refusé ou bloqué ici'}};
+$('ctCon').onclick=async()=>{if(!navigator.requestMIDIAccess){$('ctState').textContent='Web MIDI absent de ce navigateur';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=listPorts;listPorts()}catch(e){$('ctState').textContent='Accès MIDI refusé ou bloqué ici'}};
 
 /* Mixer */
 let MT='vol';const MTN={vol:'Volumes',rev:'Reverb',del:'Delay',sc:'Sidechain'};
@@ -831,7 +1320,7 @@ function openBrowser(){prePage=-1;drawBrowser();openSheet('shPre')}
 function drawBrowser(){const T=P.tracks[U.tr];$('preT').textContent=U.flip?'Sample du pas '+(U.flip.s+1):T.n+(PACK?' · '+PACK.name:'');document.documentElement.style.setProperty('--acc',T.c);$('preEmpty').hidden=!!PACK;
   if(!PACK){$('preL').innerHTML='';$('prePg').innerHTML='';return}const list=T.k==='s'?PACK.patches:PACK.samples,cur=U.flip?(U.flip.smp!=null?U.flip.smp:T.smp):T.k==='s'?T.patch:T.smp,pages=Math.ceil(list.length/32);
   if(prePage<0)prePage=Math.floor((cur||0)/32);$('prePg').innerHTML=Array.from({length:pages},(_,i)=>'<button class="pill'+(i===prePage?' on':'')+'" data-pg="'+i+'">Page '+(i+1)+'</button>').join('');
-  $('preL').innerHTML=list.slice(prePage*32,prePage*32+32).map((x,j)=>{const i=prePage*32+j;const em=x.d&&x.d.length<340;return'<button data-i="'+i+'" class="'+(i===cur?'on':'')+'"'+(em?' style="opacity:.5"':'')+'><i>'+(j+1)+'</i>'+esc(x.name)+(em?' · vide':'')+'</button>'}).join('')}
+  $('preL').innerHTML=list.slice(prePage*32,prePage*32+32).map((x,j)=>{const i=prePage*32+j;const em=(x.d&&x.d.length<340)||x.empty;return'<button data-i="'+i+'" class="'+(i===cur?'on':'')+'"'+(em?' style="opacity:.5"':'')+'><i>'+(j+1)+'</i>'+esc(x.name)+(em?' · vide':'')+'</button>'}).join('')}
 $('prePg').onclick=e=>{const b=e.target.closest('[data-pg]');if(!b)return;prePage=+b.dataset.pg;drawBrowser()};
 $('preL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;audioInit();const i=+b.dataset.i;
   if(U.flip){const T=P.tracks[U.tr];snap();if(i===T.smp)delete U.flip.smp;else U.flip.smp=i;trig(U.tr,0,U.flip.v,performance.now(),1,true,i);U.flip=null;save();openEditor();return}
@@ -872,7 +1361,136 @@ function frame(){if(U.view==='ses')upSession();else{drawStrip();if(kDirty){drawK
 function renderAll(){renderSession();if(U.view==='tr')renderTrack();upBar()}
 document.addEventListener('pointerdown',()=>audioInit(),{once:true});
 renderAll();setView();requestAnimationFrame(frame);
-idbGet('pack').then(ab=>{if(ab)loadPack(ab,false).then(()=>toast('Pack « '+PACK.name+' » chargé')).catch(()=>{})});
+/* Sons : studio (micro, import, découpe), lanceur de samples sur le CT, envoi au CT sans Components */
+const TC=window.TracksCore;
+const SMP_MAX=64,CT_TIME=196.6;
+let SX={q:[],part:null,w:null};
+const TP={drain(){SX.q=[]},send(b){if(S.out)S.out.send(b)},next(ms){return new Promise(ok=>{if(SX.q.length)return ok(SX.q.shift());const t=setTimeout(()=>{SX.w=null;ok(null)},ms);SX.w=()=>{clearTimeout(t);ok(SX.q.shift())}})}};
+function sxIn(d){if(d[0]===0xF0)SX.part=[];if(SX.part===null)return false;for(const b of d)if(b<0xF8)SX.part.push(b);if(SX.part[SX.part.length-1]===0xF7){SX.q.push(Uint8Array.from(SX.part));SX.part=null;if(SX.w){const w=SX.w;SX.w=null;w()}}return true}
+const ctPort=()=>window.__fakeCT||TP;
+const ctOk=()=>!!window.__fakeCT||(!!S.out&&!!S.inp&&!!S.sx);
+
+function emptySmp(i){return{name:'Vide',raw:null,buf:null,empty:true}}
+function ensurePack(){if(!PACK)PACK={name:'Mes sons',patches:[],samples:[]};for(let i=0;i<SMP_MAX;i++)if(!PACK.samples[i])PACK.samples[i]=emptySmp(i)}
+const smpLabel=i=>{const x=PACK&&PACK.samples[i];const ct=U.ctNames&&U.ctNames[i];if(x&&x.user)return x.name;if(ct)return ct.replace(/^\d+_/,'').replace(/\.wav$/i,'');return x&&!x.empty?x.name:''};
+function freeSlot(from){ensurePack();for(let i=from||0;i<SMP_MAX;i++){const x=PACK.samples[i];if(x.empty&&!(U.ctNames&&U.ctNames[i]))return i}return-1}
+
+/* Bibliothèque des sons perso, gardée sur le téléphone */
+async function saveUser(){if(!PACK)return;const l=[];PACK.samples.forEach((x,i)=>{if(x&&x.user)l.push({slot:i,name:x.name,wav:x.wav.buffer.slice(0),sent:!!x.sent,ctPack:x.ctPack})});idbSet('usmp',l)}
+async function applyUser(){const l=await idbGet('usmp');if(!l||!l.length)return;ensurePack();for(const u of l){const wav=new Uint8Array(u.wav);PACK.samples[u.slot]={name:u.name,raw:wav.buffer.slice(0),buf:null,user:true,wav,sent:u.sent,ctPack:u.ctPack}}decodePack();if(openSh==='shSmp')drawSons()}
+
+/* Rendu : une portion de son vers un WAV 16 bits mono 48 kHz, comme le veut le CT */
+function wavOf(f32){const n=f32.length,out=new Uint8Array(44+n*2),dv=new DataView(out.buffer),tag=(o,s)=>{for(let i=0;i<4;i++)out[o+i]=s.charCodeAt(i)};
+  tag(0,'RIFF');dv.setUint32(4,36+n*2,true);tag(8,'WAVE');tag(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,48000,true);dv.setUint32(28,96000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);tag(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,f32[i]));dv.setInt16(44+i*2,Math.round(s<0?s*32768:s*32767),true)}return out}
+async function renderPart(buf,a,b,opt){const sr=buf.sampleRate,s0=Math.floor(a*buf.length),s1=Math.max(s0+64,Math.floor(b*buf.length)),len=s1-s0;
+  const mono=new Float32Array(len);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=d[s0+i]/buf.numberOfChannels}
+  const n48=Math.max(1,Math.round(len*48000/sr)),oc=new OfflineAudioContext(1,n48,48000),bb=oc.createBuffer(1,len,sr);bb.copyToChannel(mono,0);const src=oc.createBufferSource();src.buffer=bb;src.connect(oc.destination);src.start();
+  const r=(await oc.startRendering()).getChannelData(0);let pk=0;for(let i=0;i<r.length;i++)pk=Math.max(pk,Math.abs(r[i]));const g=opt.norm&&pk>.001?.89/pk:1,fi=Math.min(r.length>>1,96),fo=Math.min(r.length>>1,opt.fade?480:96);
+  for(let i=0;i<r.length;i++){let k=g;if(i<fi)k*=i/fi;if(i>r.length-fo)k*=(r.length-i)/fo;r[i]*=k}return wavOf(r)}
+
+/* Studio */
+const SM={buf:null,a:0,b:1,sl:0,name:'',slot:-1,rec:null,peaks:null,zoom:[0,1]};
+function smPeaks(){const b=SM.buf;if(!b){SM.peaks=null;return}const W=600,d=b.getChannelData(0),st=Math.max(1,Math.floor(b.length/W)),p=new Float32Array(W);for(let i=0;i<W;i++){let m=0;for(let j=i*st,e=Math.min(b.length,j+st);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));p[i]=m}SM.peaks=p}
+function smDraw(){const cv=$('smW');if(!cv)return;const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+  if(!SM.peaks){x.fillStyle='#777';x.font=13*dp+'px system-ui';x.textAlign='center';x.fillText(SM.rec?'Enregistrement…':'Enregistre ou importe un son',W/2,H/2);if(SM.rec&&SM.rec.lv!=null){x.fillStyle='#ff3b3b';const h=SM.rec.lv*H*.8;x.fillRect(W/2-3*dp,H/2+12*dp,6*dp,-Math.min(h,H/2))}return}
+  const p=SM.peaks,n=p.length;x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#9b8cff';for(let i=0;i<n;i++){const h=Math.max(1,p[i]*H*.92);x.fillRect(i/n*W,(H-h)/2,Math.max(1,W/n-.5),h)}
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,SM.a*W,H);x.fillRect(SM.b*W,0,W-SM.b*W,H);
+  if(SM.sl>1){x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=dp;for(let k=1;k<SM.sl;k++){const xx=(SM.a+(SM.b-SM.a)*k/SM.sl)*W;x.beginPath();x.moveTo(xx,0);x.lineTo(xx,H);x.stroke()}}
+  x.fillStyle='#fff';[SM.a,SM.b].forEach(v=>{x.fillRect(v*W-1.5*dp,0,3*dp,H);x.beginPath();x.arc(v*W,H-10*dp,8*dp,0,7);x.fill()});
+  if(SM.ph!=null){x.fillStyle='#ffd34d';x.fillRect(SM.ph*W-dp,0,2*dp,H)}
+  const dur=(SM.b-SM.a)*SM.buf.duration;$('smInfo').textContent=dur.toFixed(2)+' s'+(SM.sl>1?' · '+SM.sl+' tranches de '+(dur/SM.sl).toFixed(2)+' s':'')}
+function smLoad(buf,name){SM.buf=buf;SM.a=0;SM.b=1;SM.name=name||'Son';SM.ph=null;smPeaks();$('smName').value=SM.name.slice(0,18);smTrim(true);drawStudio()}
+function smTrim(quiet){const b=SM.buf;if(!b)return;const d=b.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=2)pk=Math.max(pk,Math.abs(d[i]));const th=pk*.04;let i0=0,i1=d.length-1;while(i0<i1&&Math.abs(d[i0])<th)i0++;while(i1>i0&&Math.abs(d[i1])<th)i1--;
+  SM.a=Math.max(0,(i0-b.sampleRate*.005)/d.length);SM.b=Math.min(1,(i1+b.sampleRate*.08)/d.length);if(!quiet)toast('Blancs coupés');smDraw()}
+let smSrc=null;function smPlay(a,b){audioInit();if(smSrc)try{smSrc.stop()}catch(e){}if(!SM.buf)return;const s=AC.createBufferSource();s.buffer=SM.buf;s.connect(MST);const t0=AC.currentTime,off=a*SM.buf.duration,du=(b-a)*SM.buf.duration;s.start(t0,off,du);smSrc=s;
+  const st=performance.now();const tick=()=>{const k=(performance.now()-st)/1000/du;if(k>=1||smSrc!==s){SM.ph=null;smDraw();return}SM.ph=a+(b-a)*k;smDraw();requestAnimationFrame(tick)};tick()}
+async function smRecord(){audioInit();if(SM.rec){SM.rec.mr.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('Le micro n\'est pas disponible dans ce navigateur');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast('Micro refusé : autorise-le dans le navigateur');return}
+  const mr=new MediaRecorder(st),ch=[],an=AC.createAnalyser(),ms=AC.createMediaStreamSource(st);an.fftSize=512;ms.connect(an);const td=new Uint8Array(512);
+  SM.rec={mr,lv:0,t0:performance.now()};SM.buf=null;SM.peaks=null;drawStudio();
+  const meter=()=>{if(!SM.rec)return;an.getByteTimeDomainData(td);let m=0;for(const v of td)m=Math.max(m,Math.abs(v-128)/128);SM.rec.lv=m;const s=(performance.now()-SM.rec.t0)/1000;$('smInfo').textContent='Enregistrement '+s.toFixed(1)+' s · touche à nouveau pour arrêter';if(s>30)mr.stop();smDraw();requestAnimationFrame(meter)};meter();
+  mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());ms.disconnect();SM.rec=null;try{const ab=await new Blob(ch).arrayBuffer();smLoad(await AC.decodeAudioData(ab),'Micro '+new Date().toTimeString().slice(0,5).replace(':','h'))}catch(e){toast('Enregistrement illisible, réessaie');drawStudio()}};
+  mr.start(100)}
+async function smKeep(){if(!SM.buf)return;ensurePack();const n=Math.max(1,SM.sl),base=($('smName').value||SM.name||'Son').replace(/[^A-Za-z0-9 _.-]/g,'').trim().slice(0,16)||'Son';
+  let slot=SM.slot>=0?SM.slot:freeSlot(0);if(slot<0||slot+n>SMP_MAX){toast('Plus assez d\'emplacements libres');return}
+  const parts=[];for(let k=0;k<n;k++){const a=SM.a+(SM.b-SM.a)*k/n,b=SM.a+(SM.b-SM.a)*(k+1)/n;parts.push(await renderPart(SM.buf,a,b,{norm:true,fade:n===1}))}
+  snap();parts.forEach((wav,k)=>{const i=slot+k;PACK.samples[i]={name:n>1?base.slice(0,13)+' '+(k+1):base,raw:wav.buffer.slice(0),buf:null,user:true,wav,sent:false}});decodePack();saveUser();
+  const T=P.tracks[U.tr];if(T&&T.k==='d'){T.smp=slot;LS[T.i]=-1}save();
+  toast(n>1?n+' tranches rangées aux emplacements '+(slot+1)+' à '+(slot+n):'« '+base+' » rangé à l\'emplacement '+(slot+1));SM.slot=-1;SN.tab='l';drawSons()}
+
+/* Lanceur : joue un sample du pack sur un drum du CT, et sur le téléphone */
+function lnDef(){if(!P.lnch)P.lnch={d:3,full:true}}
+function launchSmp(slot){lnDef();audioInit();const ti=2+P.lnch.d,T=P.tracks[ti];if(P.lnch.full&&T.p.decay<127)setParam(ti,'decay',127,0,true);
+  const x=PACK&&PACK.samples[slot];if(x&&!x.empty&&!x.buf)decodePack();trig(ti,DNOTE[T.i],115,performance.now(),1,false,slot);
+  const el=document.querySelector('#lnG [data-s="'+slot+'"]');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),160)}}
+
+/* Envoi au CT */
+function sxBusy(on,msg){if(on&&S.play)stopPlay();U.xchg=on;$('ctProg').hidden=!on;if(msg)$('ctMsg').textContent=msg}
+function ctProgress(i,n,label){$('ctProg').firstChild.style.width=(i/n*100)+'%';if(label)$('ctMsg').textContent=label}
+async function ctPacks(){if(!ctOk()){toast('Connecte d\'abord le CT dans les réglages');return}const port=ctPort();sxBusy(true,'Lecture des packs du CT…');
+  try{U.ctPacks=await TC.withExchange(port,()=>TC.packNames(port));$('ctMsg').textContent=Object.keys(U.ctPacks).length+' packs sur le CT. Choisis celui qui est chargé.'}catch(e){$('ctMsg').textContent='Le CT ne répond pas : '+e.message}finally{sxBusy(false)}drawSons()}
+async function ctNames(){const port=ctPort(),pk=P.ctPack;sxBusy(true,'Lecture des noms…');
+  try{U.ctNames=await TC.withExchange(port,()=>TC.slotNames(port,pk));$('ctMsg').textContent=Object.keys(U.ctNames).length+' samples sur ce pack du CT.'}catch(e){$('ctMsg').textContent='Lecture impossible : '+e.message}finally{sxBusy(false)}drawSons()}
+function toSend(){return PACK?PACK.samples.map((x,i)=>({x,i})).filter(o=>o.x&&o.x.user&&(!o.x.sent||o.x.ctPack!==P.ctPack)):[]}
+async function ctSend(confirmed){const jobs=toSend();if(!jobs.length){toast('Rien à envoyer');return}if(P.ctPack==null){toast('Choisis d\'abord le pack du CT');return}
+  const port=ctPort(),pk=P.ctPack;sxBusy(true,'Préparation…');let need=null;
+  try{await TC.withExchange(port,async()=>{await TC.openPack(port,pk);const bak=[];
+      for(const j of jobs){const old=await TC.fetchSample(port,pk,j.i);if(old)bak.push({slot:j.i,wav:old,name:(U.ctNames&&U.ctNames[j.i])||('Sample '+(j.i+1))})}
+      if(bak.length&&!confirmed){need=bak.map(b=>b.slot+1);return}
+      if(bak.length){const prev=(await idbGet('ctbak'))||[];idbSet('ctbak',prev.concat(bak.map(b=>({pack:pk,slot:b.slot,name:b.name,wav:b.wav.buffer.slice(0),date:Date.now()}))));U.bakN=bak.length}
+      let k=0;for(const j of jobs){k++;const name=TC.defaultName(j.i,j.x.name+'.wav');const{msgs,acks}=TC.buildUpload(pk,j.i,j.x.wav,name);
+        await TC.sendUpload(port,msgs,acks,(a,b)=>ctProgress((k-1)+a/b,jobs.length,'Envoi '+k+'/'+jobs.length+' : '+j.x.name));
+        const back=await TC.fetchSample(port,pk,j.i);if(!back||!TC.same(back,j.x.wav))throw new Error('l\'emplacement '+(j.i+1)+' ne relit pas pareil');
+        j.x.sent=true;j.x.ctPack=pk;if(U.ctNames)U.ctNames[j.i]=name;await saveUser()}});
+    if(need){U.ctNeed=need;$('ctMsg').textContent='Le CT a déjà un sample aux emplacements '+need.join(', ')+'.'}
+    else{U.ctNeed=null;$('ctMsg').textContent=jobs.length+' sample'+(jobs.length>1?'s envoyés et vérifiés':' envoyé et vérifié')+(U.bakN?'. Les anciens sont sauvegardés sur le téléphone.':'.');U.bakN=0}}
+  catch(e){$('ctMsg').textContent='Envoi arrêté : '+e.message+'. Ce qui était déjà vérifié reste sur le CT.'}finally{sxBusy(false)}drawSons()}
+async function ctRestore(){const l=(await idbGet('ctbak'))||[];if(!l.length){toast('Aucune sauvegarde');return}const port=ctPort();sxBusy(true,'Restauration…');
+  try{await TC.withExchange(port,async()=>{const last={};l.forEach(b=>{last[b.pack+':'+b.slot]=b});const L=Object.values(last).filter(b=>b.pack===P.ctPack);await TC.openPack(port,P.ctPack);let k=0;
+    for(const b of L){k++;const wav=new Uint8Array(b.wav),{msgs,acks}=TC.buildUpload(b.pack,b.slot,wav,TC.defaultName(b.slot,b.name.replace(/^\d+_/,'')));await TC.sendUpload(port,msgs,acks,(a,n)=>ctProgress(k-1+a/n,L.length,'Restauration '+k+'/'+L.length));
+      const back=await TC.fetchSample(port,b.pack,b.slot);if(!back||!TC.same(back,wav))throw new Error('l\'emplacement '+(b.slot+1)+' ne relit pas pareil');const x=PACK&&PACK.samples[b.slot];if(x&&x.user)x.sent=false}
+    $('ctMsg').textContent=L.length+' sample'+(L.length>1?'s remis':' remis')+' comme avant sur le CT.'})}catch(e){$('ctMsg').textContent='Restauration arrêtée : '+e.message}finally{sxBusy(false)}saveUser();drawSons()}
+
+/* Feuille Sons */
+const SN={tab:'l'};
+function userTime(){let s=0;if(PACK)PACK.samples.forEach(x=>{if(x&&x.user)s+=(x.wav.length-44)/96000});return s}
+function drawSons(){ensurePack();lnDef();$$('#snTabs button').forEach(b=>b.classList.toggle('on',b.dataset.sn===SN.tab));['l','s','c'].forEach(k=>$('sn_'+k).hidden=SN.tab!==k);
+  if(SN.tab==='l'){$('lnD').innerHTML=['D1','D2','D3','D4'].map((n,i)=>'<button class="sq'+(P.lnch.d===i?' on':'')+'" data-ld="'+i+'" style="--c:'+P.tracks[2+i].c+'">'+n+'</button>').join('');$('tgFull').classList.toggle('on',!!P.lnch.full);
+    $('lnG').innerHTML=Array.from({length:SMP_MAX},(_,i)=>{const lb=smpLabel(i),x=PACK.samples[i],u=x&&x.user;return'<button data-s="'+i+'" class="'+(lb?'f':'')+'"><i>'+(i+1)+'</i>'+esc(lb||'')+(u?'<b class="'+(x.sent&&x.ctPack===P.ctPack?'ok':'')+'"></b>':'')+'</button>'}).join('')}
+  if(SN.tab==='s'){drawStudio()}
+  if(SN.tab==='c'){const pk=U.ctPacks;$('ctPk').innerHTML=pk?Object.keys(pk).map(k=>'<button class="pill'+(+k===P.ctPack?' on':'')+'" data-pk="'+k+'">'+(+k+1)+' · '+esc(pk[k].replace(/^\d+_/,''))+'</button>').join(''):'';
+    const js=toSend();$('ctList').innerHTML=js.length?js.map(o=>'<div class="rowi"><span>'+(o.i+1)+' · '+esc(o.x.name)+'</span><small>'+((o.x.wav.length-44)/96000).toFixed(1)+' s</small></div>').join(''):'<p class="note">Tous tes sons sont déjà sur le CT. Enregistres-en de nouveaux dans Studio.</p>';
+    $('ctSend').textContent=U.ctNeed?'Sauvegarder les anciens et remplacer':'Envoyer '+js.length+' son'+(js.length>1?'s':'')+' au CT';$('ctSend').disabled=!js.length;
+    $('ctTime').textContent='Tes sons : '+userTime().toFixed(1)+' s. Le CT garde environ '+Math.round(CT_TIME)+' s de samples au total, sons du pack compris.';
+    $('ctState2').textContent=ctOk()?'CT connecté'+(P.ctPack!=null&&pk?' · pack « '+(pk[P.ctPack]||'').replace(/^\d+_/,'')+' »':''):'CT non connecté. Branche-le en USB (câble data) puis Réglages, Connecter. Il faut Chrome, sur Android ou ordinateur.'}}
+function drawStudio(){$('smRec').classList.toggle('on',!!SM.rec);$('smRec').textContent=SM.rec?'Arrêter':'Enregistrer';const has=!!SM.buf;['smPlay','smTrim','smKeep'].forEach(id=>$(id).disabled=!has);
+  $('smSl').innerHTML=[[0,'Entier'],[4,'4 tranches'],[8,'8'],[16,'16']].map(([v,n])=>'<button class="pill'+(SM.sl===v?' on':'')+'" data-sl="'+v+'">'+n+'</button>').join('');
+  const fs=SM.slot>=0?SM.slot:freeSlot(0);$('smDest').textContent=fs<0?'Plus d\'emplacement libre':'Rangé à l\'emplacement '+(fs+1)+(SM.sl>1?' à '+(fs+SM.sl):'')+(PACK.samples[fs]&&!PACK.samples[fs].empty?' (remplace « '+PACK.samples[fs].name+' »)':'');
+  requestAnimationFrame(smDraw);if(!has&&!SM.rec)$('smInfo').textContent='30 s maximum. Le son est mis en mono 48 kHz pour le CT.'}
+function openSons(tab){if(tab)SN.tab=tab;openSheet('shSmp');drawSons()}
+$('bSons').onclick=()=>openSons();
+$('snTabs').onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;SN.tab=b.dataset.sn;drawSons();if(SN.tab==='c'&&ctOk()&&!U.ctPacks)ctPacks()};
+$('lnD').onclick=e=>{const b=e.target.closest('[data-ld]');if(!b)return;P.lnch.d=+b.dataset.ld;save();drawSons()};
+$('tgFull').onclick=()=>{P.lnch.full=!P.lnch.full;save();drawSons()};
+let lnH=null;$('lnG').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;lnH={i,t:setTimeout(()=>{lnH=null;const x=PACK.samples[i];if(x&&x.buf){SM.slot=i;smLoad(x.buf,x.name);SN.tab='s';drawSons();toast('Retouche « '+x.name+' » puis Garder')}else if(x&&x.user){toast('Patiente, le son se prépare')}else{SM.slot=i;SN.tab='s';drawSons();toast('Enregistre un son pour l\'emplacement '+(i+1))}},G_HOLD)}});
+$('lnG').addEventListener('pointerup',e=>{if(!lnH)return;clearTimeout(lnH.t);const i=lnH.i;lnH=null;launchSmp(i)});$('lnG').addEventListener('pointercancel',()=>{if(lnH){clearTimeout(lnH.t);lnH=null}});
+$('smRec').onclick=smRecord;$('smImp').onclick=()=>$('smFile').click();
+$('smFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;audioInit();try{smLoad(await AC.decodeAudioData(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,''))}catch(err){toast('Ce fichier audio n\'est pas lisible')}e.target.value=''};
+$('smPlay').onclick=()=>smPlay(SM.a,SM.b);$('smTrim').onclick=()=>smTrim(false);$('smKeep').onclick=smKeep;
+$('smSl').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;SM.sl=+b.dataset.sl;drawStudio()};
+let smG=null;const smX=e=>{const r=$('smW').getBoundingClientRect();return clamp((e.clientX-r.left)/r.width,0,1)};
+$('smW').addEventListener('pointerdown',e=>{if(!SM.buf)return;$('smW').setPointerCapture(e.pointerId);const v=smX(e),da=Math.abs(v-SM.a),db=Math.abs(v-SM.b),r=$('smW').getBoundingClientRect(),near=Math.min(da,db)*r.width<28;
+  smG={h:near?(da<db?'a':'b'):null,v,moved:false}});
+$('smW').addEventListener('pointermove',e=>{if(!smG||!smG.h)return;const v=smX(e);smG.moved=true;if(smG.h==='a')SM.a=Math.min(v,SM.b-.005);else SM.b=Math.max(v,SM.a+.005);smDraw()});
+$('smW').addEventListener('pointerup',e=>{if(!smG)return;const g=smG;smG=null;if(g.h&&g.moved)return;if(SM.sl>1&&g.v>SM.a&&g.v<SM.b){const k=Math.floor((g.v-SM.a)/(SM.b-SM.a)*SM.sl),w=(SM.b-SM.a)/SM.sl;smPlay(SM.a+k*w,SM.a+(k+1)*w)}else smPlay(SM.a,SM.b)});
+$('ctGet').onclick=ctPacks;$('ctNm').onclick=()=>{if(P.ctPack==null){toast('Choisis d\'abord le pack');return}ctNames()};
+$('ctPk').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;P.ctPack=+b.dataset.pk;U.ctNames=null;U.ctNeed=null;save();drawSons();ctNames()};
+$('ctSend').onclick=()=>{if(!ctOk()){toast('Connecte d\'abord le CT');return}ctSend(!!U.ctNeed)};$('ctRes').onclick=()=>{if(!ctOk()){toast('Connecte d\'abord le CT');return}if(P.ctPack==null){toast('Choisis d\'abord le pack');return}ctRestore()};
+
+idbGet('pack').then(ab=>{if(ab)loadPack(ab,false).then(()=>{applyUser();toast('Pack « '+PACK.name+' » chargé')}).catch(()=>applyUser());else applyUser()});
 }
 </script>
 </body>
