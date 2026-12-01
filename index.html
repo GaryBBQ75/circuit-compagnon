@@ -138,6 +138,7 @@ main{flex:1;position:relative;overflow:hidden;overflow:clip}
 .wel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.72);display:flex;align-items:flex-end}.welc{width:100%;background:#1b1b1e;border-radius:18px 18px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}.welc h2{margin:0;font-size:20px}.welc p{margin:0 0 6px;color:var(--mut);font-size:14px}.welb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:12px;background:var(--p2);text-align:left}.welb b{font-size:16px;font-weight:600}.welb small{color:var(--mut);font-size:12.5px}.welx{height:48px;border-radius:12px;background:var(--acc);color:#000;font-weight:600;margin-top:4px}
 .pjc{flex:none;width:22px;height:22px;border-radius:50%;margin-right:10px;border:2px solid #0006}
 .ctl .cfg{display:block;text-align:left;padding:10px 12px;min-height:0}.cfg b{display:block;font-weight:500;font-size:14px}.cfg small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.cfg em{font-style:normal;color:var(--acc)}.sniff{max-height:160px;overflow:auto;background:var(--p1);border-radius:8px;padding:8px;font-size:11px;color:#bbb;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.mph .song{background:var(--p3)}
 .pills{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .pill{flex:none;min-width:44px;height:40px;padding:0 14px;border-radius:20px;background:var(--p3);font-weight:500}
 .pill.on{background:#eee;color:#111}
@@ -298,6 +299,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <p class="note">Nom du projet</p><input type="text" id="pName" maxlength="32">
       <div class="rowi"><span id="packName">Aucun pack importé</span><button class="sq" data-imp>Importer un pack</button></div><input type="file" id="packIn" accept=".circuittrackspack,.zip,application/zip" hidden>
       <div class="pills"><button class="pill" id="libSave">Sauver une version</button><button class="pill" id="libNew">Nouveau projet</button><button class="pill" id="libDemo">Projet de démo</button></div>
+      <p class="note">Projet du CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,application/octet-stream" hidden>
       <p class="note">Exporter en audio (fichier WAV, depuis le son du téléphone)</p><div class="pills"><button class="pill" data-exp="8">8 mesures</button><button class="pill" data-exp="16">16 mesures</button><button class="pill" data-exp="0" id="expFree">Libre</button></div><p class="note" id="expMsg"></p>
       <div id="libList"></div>
       <p class="note">Versions automatiques</p><div id="autoList"></div>
@@ -325,7 +327,7 @@ const $=id=>document.getElementById(id),$$=(s,r=document)=>[...r.querySelectorAl
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,x)=>a+(b-a)*x;
 const NN=['Do','Do#','Ré','Ré#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
-const SCALES={'Mineure':[0,2,3,5,7,8,10],'Majeure':[0,2,4,5,7,9,11],'Dorien':[0,2,3,5,7,9,10],'Phrygien':[0,1,3,5,7,8,10],'Mixolydien':[0,2,4,5,7,9,10],'Penta mineure':[0,3,5,7,10],'Penta majeure':[0,2,4,7,9],'Blues':[0,3,5,6,7,10]};
+const SCALES={'Mineure':[0,2,3,5,7,8,10],'Majeure':[0,2,4,5,7,9,11],'Dorien':[0,2,3,5,7,9,10],'Phrygien':[0,1,3,5,7,8,10],'Mixolydien':[0,2,4,5,7,9,10],'Penta mineure':[0,3,5,7,10],'Penta majeure':[0,2,4,7,9],'Blues':[0,3,5,6,7,10],'Mineure mélodique':[0,2,3,5,7,9,11],'Mineure harmonique':[0,2,3,5,7,8,11],'Bebop dorien':[0,2,3,4,5,7,9,10],'Mineure hongroise':[0,2,3,6,7,8,11],'Dorien ukrainien':[0,2,3,6,7,9,10],'Marva':[0,1,4,6,7,9,11],'Todi':[0,1,3,6,7,8,11],'Par tons':[0,2,4,6,8,10],'Chromatique':[0,1,2,3,4,5,6,7,8,9,10,11]};
 const RATES=[['OFF',0],['1/32T',12],['1/32',8],['1/16T',6],['1/16',4],['1/8T',3],['1/8',2],['1/4T',1.5],['1/4',1]];
 const CT_POLY=6;
 
@@ -420,7 +422,7 @@ function patchFx(ti){const T=P.tracks[ti],n=TN[ti];if(!n||T.k!=='s')return;const
   if(!q){n.sh.curve=null;n.cw.gain.value=0;[n.eqB,n.eqM,n.eq].forEach(e=>e.gain.value=0);return}
   n.sh.curve=q.dist>6?curve(q.dist,q.dt):null;n.cw.gain.value=q.chor/127*.8;n.cl.frequency.value=.1+q.crt/127*6;n.cg.gain.value=.0005+q.cdp/127*.006;n.cd.delayTime.value=.008+q.cdl/127*.02;n.cf.gain.value=q.cfb/127*.6;
   const e=q.eq;n.eqB.frequency.value=40*Math.pow(2,e[0]/127*3.3);n.eqB.gain.value=(e[1]-64)/64*12;n.eqM.frequency.value=300*Math.pow(2,e[2]/127*3.8);n.eqM.gain.value=(e[3]-64)/64*12;n.eq.frequency.value=2000*Math.pow(2,e[4]/127*3);n.eq.gain.value=(e[5]-64)/64*12}
-function presetName(T){if(!PACK)return T.k==='s'?'Son de démo':'Son de démo';if(T.k==='s')return T.patch!=null&&PACK.patches[T.patch]?(PACK.patches[T.patch].name+(isEmptyPatch(T.patch)?' (vide)':'')):'Son de démo';return PACK.samples[T.smp]?PACK.samples[T.smp].name:'Sample'}
+function presetName(T){if(T.k==='s'&&T.pd&&!T.patchEd){const n=String.fromCharCode(...T.pd.slice(0,16)).replace(/[^\x20-\x7E]/g,'').trim();if(n)return n}if(!PACK)return T.k==='s'?'Son de démo':'Son de démo';if(T.k==='s')return T.patch!=null&&PACK.patches[T.patch]?(PACK.patches[T.patch].name+(isEmptyPatch(T.patch)?' (vide)':'')):'Son de démo';const x=PACK.samples[T.smp];if((!x||x.empty)&&U.ctNames&&U.ctNames[T.smp])return ctName(T.smp);return x?x.name:'Sample'}
 
 /* Moteur de son de démo */
 let AC=null,MST=null,MF=null,REV=null,DEL=null,DELFB=null,REVG=null,DELG=null,DELPAN=null,TN=[],NB=null;const curves={};
@@ -936,7 +938,7 @@ $('packIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)r
 /* Projets et versions */
 let LIB=[];try{LIB=JSON.parse(localStorage.getItem('ctc2-lib'))||[]}catch(e){}
 function saveLib(){try{localStorage.setItem('ctc2-lib',JSON.stringify(LIB))}catch(e){}}
-const CTC=['#ff5a5a','#ff9f40','#ffd24d','#7ddc5a','#3fd1c9','#4d8dff','#9b6bff','#ff6bd6'];
+const CTC=['#fb3535','#fa3474','#fa827d','#faa334','#fac37d','#faf234','#dbfa7d','#a1ef1a','#34fa37','#4bfa86','#34affa','#3457fa','#6e34fa','#fa4bce'];
 const pjCol=(name,c)=>c||CTC[[...String(name)].reduce((h,ch)=>h*31+ch.charCodeAt(0)>>>0,7)%CTC.length];
 function drawLib(){drawAuto();$('pName').value=P.name;$('packName').textContent=PACK?'Pack : '+PACK.name:'Aucun pack importé';$('libList').innerHTML=LIB.length?LIB.map((v,i)=>'<div class="it"><button class="pjc" data-col="'+i+'" style="background:'+pjCol(v.name,v.color)+'" aria-label="Couleur"></button><span>'+esc(v.name)+'<small>'+esc(v.when)+'</small></span><button class="sq" data-open="'+i+'">Ouvrir</button></div>').join(''):'<p class="note">Aucune version sauvée pour l\'instant.</p>'}
 $('tLib').onclick=()=>{drawLib();openSheet('shLib')};
@@ -980,6 +982,77 @@ function drawCfg(){$('ctCfg').innerHTML=CFG.map(([t,h])=>'<button class="cfg"><b
 let SNF=null;$('tgSniff').onclick=()=>{SNF=SNF?null:[];$('tgSniff').classList.toggle('on',!!SNF);$('sniff').hidden=!SNF;$('sniff').textContent=SNF?(S.inp?'J\'écoute. Change un réglage sur le CT, les messages s\'affichent ici.':'Connecte d\'abord le CT.'):''};
 function sniffLog(d){if(!SNF||d[0]===0xF8||d[0]===0xFE)return;SNF.push(Array.from(d,b=>b.toString(16).padStart(2,'0')).join(' '));if(SNF.length>200)SNF.shift();$('sniff').textContent=SNF.join('\n');$('sniff').scrollTop=1e6}
 drawCfg();
+/* Projets du CT (.ncs) : l'app sait les lire et les écrire, pour envoyer un morceau au CT ou ouvrir un projet du CT */
+const NCS=(()=>{
+  const SIZE=160780,TAIL=0x26CFC;
+  // Position des réglages de chaque pattern (8 par piste : S1, S2, D1 à D4, MIDI 1, MIDI 2)
+  const SO=[0x00664,0x0130C,0x01FB4,0x02C5C,0x03904,0x045AC,0x05254,0x05EFC,0x06BA4,0x0784C,0x084F4,0x0919C,0x09E44,0x0AAEC,0x0B794,0x0C43C,
+    0x0CDF4,0x0D49C,0x0DB44,0x0E1EC,0x0E894,0x0EF3C,0x0F5E4,0x0FC8C,0x10334,0x109DC,0x11084,0x1172C,0x11DD4,0x1247C,0x12B24,0x131CC,
+    0x13874,0x13F1C,0x145C4,0x14C6C,0x15314,0x159BC,0x16064,0x1670C,0x16DB4,0x1745C,0x17B04,0x181AC,0x18854,0x18EFC,0x195A4,0x19C4C,
+    0x1A5FC,0x1B2A4,0x1BF4C,0x1CBF4,0x1D89C,0x1E544,0x1F1EC,0x1FE94,0x20B3C,0x217E4,0x2248C,0x23134,0x23DDC,0x24A84,0x2572C,0x263D4];
+  const isDrum=k=>k>=16&&k<48,stepStart=k=>SO[k]-(isDrum(k)?144:896);
+  const COL=[[251,53,53],[250,52,116],[250,130,125],[250,163,52],[250,195,125],[250,242,52],[219,250,125],[161,239,26],[52,250,55],[75,250,134],[52,175,250],[52,87,250],[110,52,250],[250,75,206]];
+  const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+  const SCL=['Mineure','Majeure','Dorien','Phrygien','Mixolydien','Mineure mélodique','Mineure harmonique','Bebop dorien','Blues','Penta mineure','Mineure hongroise','Dorien ukrainien','Marva','Todi','Par tons','Chromatique'];
+  const SAUTO=['m0','m1','m2','m3','m4','m5','m6','m7','rev','del','vol','pan'],DAUTO=['pitch','decay','dist','eq','rev','del','vol','pan'];
+  const REVP=[0,1,2,4,5,6];
+  // Projet vide, identique à celui du CT (les patchs sont posés ensuite)
+  function blankBytes(){const b=new Uint8Array(SIZE),dv=new DataView(b.buffer);b.set([85,83,69,82]);dv.setUint32(4,SIZE,true);dv.setUint32(8,1,true);dv.setUint32(12,11,true);
+    b.fill(32,16,48);b[0x34]=120;b[0x35]=50;b[0x36]=3;
+    for(let k=0;k<64;k++){const S=SO[k],st=stepStart(k);
+      if(isDrum(k)){if(k===16)b[st+8]=0x20;else b.fill(255,st,st+16);b.fill(7,st+48,st+80);b.fill(255,st+80,st+112)}
+      else for(let i=0;i<32;i++){const o=st+i*28;b[o+1]=7;for(let n=0;n<6;n++)b[o+7+n*4]=96}
+      b[S]=15;b[S+2]=3;b.fill(255,S+40,k<63?stepStart(k+1):TAIL)}
+    b.set([0,0,0,0,0,2,4,8],stepStart(48)-8);b[TAIL+20]=64;b[TAIL+21]=64;
+    [0,2,4,8].forEach((ps,i)=>b.set([ps,100,64,127,0,64,64,0,0,0,0],0x26FBC+i*11));b.set([2,64,64],0x26FF0);b.set([64,20,64,127,4,5],0x27000);
+    for(let i=0;i<4;i++)b.set([0,0,50,70,0],0x27008+i*5);b.fill(100,0x2701C,0x27020);b.fill(64,0x27020,0x27024);return b}
+  const blk=ti=>ti<2?ti*8:16+(ti-2)*8;                       // piste de l'app -> premier pattern du CT
+  const ctTrack=ti=>ti<2?ti:ti+2;                              // ordre des scènes : S1, S2, M1, M2, D1 à D4
+  const autoBase=k=>SO[k]+40,autoLen=k=>(k<63?stepStart(k+1):TAIL)-autoBase(k);
+  function write(P,patchOf){const b=blankBytes(),dv=new DataView(b.buffer),name=(P.name||'Morceau').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7E]/g,'').slice(0,32);
+    for(let i=0;i<32;i++)b[16+i]=i<name.length?name.charCodeAt(i):32;
+    const ci=COL.map(hex).indexOf(P.color);dv.setUint32(12,ci>=0?ci:11,true);b[0x34]=Math.max(40,Math.min(240,Math.round(P.bpm||120)));
+    P.tracks.forEach((T,ti)=>{T.clips.forEach((c,r)=>{if(!c)return;const k=blk(ti)+r,S=SO[k],st=stepStart(k);b[S]=Math.min(31,(c.len||16)-1);
+      if(T.k==='s'){for(let s=0;s<Math.min(32,c.len);s++){const ns=c.notes.filter(n=>n.s===s).slice(0,6);if(!ns.length)continue;const o=st+s*28;let mask=0,pr=1;
+          ns.forEach((n,j)=>{mask|=1<<j;pr=Math.min(pr,n.p==null?1:n.p);b.set([Math.min(127,n.n+12),Math.min(96,Math.max(1,Math.round(n.l||1))*6),n.m||0,n.v||96],o+4+j*4)});b[o]=mask;b[o+1]=Math.max(0,Math.round(pr*8)-1)}}
+      else{for(let s=0;s<Math.min(32,c.len);s++){const n=c.notes.find(x=>x.s===s);if(!n)continue;b[st+16+s]=n.v||96;b[st+48+s]=n.p==null?7:Math.max(0,Math.round(n.p*8)-1);b[st+80+s]=n.smp!=null?n.smp:255;b[st+112+s]=1<<(n.m||0)}}
+      const keys=T.k==='s'?SAUTO:DAUTO,A=autoBase(k),L=autoLen(k),pps=Math.floor(192/(c.len||16));
+      keys.forEach((key,slot)=>{const a=c.auto&&c.auto[key];if(!a)return;for(let s=0;s<c.len;s++){const v=a[s];if(v==null)continue;for(let j=0;j<pps;j++){const o=slot*192+s*pps+j;if(o<L)b[A+o]=Math.max(0,Math.min(127,Math.round(v)))}}})})});
+    // Scènes, séquence et chaînes
+    const sc=P.scenes||[];sc.forEach((x,i)=>{if(!x)return;const o=0x38+i*40;b[o]=1;x.clips.forEach((r,ti)=>{if(r>=0){const e=o+8+ctTrack(ti)*4;b[e]=r;b[e+1]=r}})});
+    if(P.seq)b.set([P.seq[0],P.seq[1]],0x38+648);
+    P.tracks.forEach((T,ti)=>{const e=0x38+652+ctTrack(ti)*4;if(T.chain)b.set([T.chain[0],T.chain[1]],e)});
+    // Réglages du morceau
+    b[TAIL+16]=P.root||0;b[TAIL+17]=Math.max(0,SCL.indexOf(P.sc==='Penta majeure'?'Majeure':P.sc));const fx=P.fx||{};b[TAIL+19]=REVP[fx.rt!=null?fx.rt:2]||2;
+    b[TAIL+20]=P.tracks[0].pan;b[TAIL+21]=P.tracks[1].pan;
+    [0,1].forEach(i=>b.set(patchOf(P.tracks[i]).slice(0,340),0x26D14+i*340));
+    P.tracks.slice(2).forEach((T,i)=>b.set([T.smp||0,T.vol,T.p.pitch,T.p.decay,T.p.dist,T.p.eq,T.pan,0,T.rev,T.del,0],0x26FBC+i*11));
+    const ord=[0,1,2,3,4,5];ord.forEach((ti,i)=>{b[0x26FE8+i]=P.tracks[ti].rev;b[0x26FF8+i]=P.tracks[ti].del});
+    b.set([fx.rt!=null?fx.rt:2,fx.rd!=null?fx.rd:64,fx.dp!=null?fx.dp:64],0x26FF0);if(fx.df!=null)b[0x27002]=fx.df;b[0x27007]=fx.on===false?1:0;
+    [0,1].forEach(i=>{const T=P.tracks[i],on=T.scs!=null&&T.scs>=0,dep=T.scd||0;b.set([on?T.scs:4,5,50,T.scr!=null?T.scr:70,on?dep:0],0x27008+i*5);b[0x0CD64+(i?11:3)]=on?Math.max(1,Math.min(7,Math.round(dep/127*7))):0});
+    b[0x2701C]=P.tracks[0].vol;b[0x2701D]=P.tracks[1].vol;b[0x27020]=P.tracks[0].pan;b[0x27021]=P.tracks[1].pan;return b}
+  function read(b,base){if(b.length!==SIZE||String.fromCharCode(...b.subarray(0,4))!=='USER')throw new Error('ce n\'est pas un projet de Circuit Tracks');
+    const P=base,dv=new DataView(b.buffer,b.byteOffset);P.name=String.fromCharCode(...b.subarray(16,48)).trim()||'Projet du CT';const ci=dv.getUint32(12,true);P.color=COL[ci]?hex(COL[ci]):null;P.bpm=b[0x34];
+    P.root=b[TAIL+16]%12;P.sc=SCL[b[TAIL+17]]||'Mineure';
+    P.tracks.forEach((T,ti)=>{for(let r=0;r<8;r++){const k=blk(ti)+r,S=SO[k],st=stepStart(k),len=b[S]>=16?32:16,notes=[],auto={};
+      if(T.k==='s'){for(let s=0;s<32;s++){const o=st+s*28,mask=b[o];if(!mask)continue;for(let j=0;j<6;j++)if(mask&(1<<j)){const q=o+4+j*4,n={s,n:Math.max(0,b[q]-12),l:Math.max(1,Math.round((b[q+1]&127)/6)),v:b[q+3]||96};if(b[q+2])n.m=b[q+2];if(b[o+1]<7)n.p=(b[o+1]+1)/8;if(s<len)notes.push(n)}}}
+      else{for(let s=0;s<len;s++){const rh=b[st+112+s];if(!rh)continue;const n={s,n:0,l:1,v:b[st+16+s]||96},m=Math.log2(rh&-rh);if(m)n.m=m;if(b[st+48+s]<7)n.p=(b[st+48+s]+1)/8;if(b[st+80+s]!==255)n.smp=b[st+80+s];notes.push(n)}}
+      const keys=T.k==='s'?SAUTO:DAUTO,A=autoBase(k),L=autoLen(k),pps=Math.floor(192/len);keys.forEach((key,slot)=>{let a=null;for(let s=0;s<len;s++){const o=slot*192+s*pps;if(o>=L)break;const v=b[A+o];if(v!==255){a=a||new Array(len).fill(null);a[s]=v}}if(a)auto[key]=a});
+      T.clips[r]=notes.length||Object.keys(auto).length?{len,notes,auto}:null}
+      const e=0x38+652+ctTrack(ti)*4;T.chain=b[e+1]>b[e]?[b[e],b[e+1]]:null});
+    P.scenes=Array.from({length:16},(_,i)=>{const o=0x38+i*40;if(!b[o])return null;return{clips:P.tracks.map((T,ti)=>{const e=o+8+ctTrack(ti)*4,r=b[e];return T.clips[r]?r:-1}),mutes:P.tracks.map(()=>false)}});
+    P.seq=b[0x38+649]>b[0x38+648]?[b[0x38+648],b[0x38+649]]:null;
+    [0,1].forEach(i=>{const T=P.tracks[i];T.pd=Array.from(b.subarray(0x26D14+i*340,0x26D14+i*340+340));T.vol=b[0x2701C+i];T.pan=b[0x27020+i];T.rev=b[0x26FE8+i];T.del=b[0x26FF8+i];
+      const sc=b.subarray(0x27008+i*5,0x27008+i*5+5),pre=b[0x0CD64+(i?11:3)];T.scs=pre&&sc[0]<4?sc[0]:null;T.scd=sc[4];T.scr=sc[3]});
+    P.tracks.slice(2).forEach((T,i)=>{const o=0x26FBC+i*11;T.smp=b[o];T.vol=b[o+1];T.p={pitch:b[o+2],decay:b[o+3],dist:b[o+4],eq:b[o+5]};T.pan=b[o+6];T.rev=b[o+8];T.del=b[o+9]});
+    P.fx=Object.assign({},P.fx||{},{rt:b[0x26FF0],rd:b[0x26FF1],dp:b[0x26FF2],df:b[0x27002],on:!b[0x27007]});return P}
+  return{write,read,blankBytes,COL:COL.map(hex),SCL,SIZE}})();
+
+const ncsPatch=T=>T.pd?T.pd:(PACK&&T.patch!=null&&PACK.patches[T.patch]&&PACK.patches[T.patch].d.length>=340?Array.from(PACK.patches[T.patch].d):Array.from(INIT));
+function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
+$('ncsOut').onclick=()=>{const b=NCS.write(P,ncsPatch),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));a.download=(P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs';document.body.appendChild(a);a.click();a.remove();toast('Projet exporté. Mets-le sur le CT depuis l\'écran Machine.')};
+$('ncsIn').onclick=()=>$('ncsFile').click();
+$('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{ncsOpen(new Uint8Array(await f.arrayBuffer()),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
 /* Barre du bas */
 const PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',STOP='<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 function upBar(){$('bPlay').innerHTML=S.play?STOP:PLAY;$('bPlay').setAttribute('aria-label',S.play?'Stop':'Lecture');$('bRec').classList.toggle('on',U.rec);$('bUndo').classList.toggle('off',!H.length);$('bRedo').classList.toggle('off',!R.length)}
@@ -1243,12 +1316,13 @@ function drawMachine(){const k=U.mk,[,lab,,n]=mkOf(k);$('mKind').innerHTML=MK.ma
   const loaded=U.ctNames&&P.ctPack!=null;let cnt=0;$('mCT').innerHTML=loaded?Array.from({length:n},(_,i)=>{const t=mCell(k,i);if(t)cnt++;return'<button data-mc="'+i+'" class="'+(t?'f':'')+'"><i>'+(i+1)+'</i>'+esc(t&&t!=='·'?t:t?'occupé':'')+'</button>'}).join(''):'<p class="note" style="grid-column:1/-1">Choisis le pack chargé sur le CT.</p>';
   $('mCTt').textContent='Sur le CT'+(loaded?' ('+cnt+'/'+n+')':'');
   if(!U.vault)vaultLoad();const V=(U.vault||[]).map((v,i)=>[v,i]).filter(([v])=>(v.kind||'s')===k);
-  $('mPh').innerHTML=V.length?V.map(([v,i])=>'<button data-v="'+i+'"><span>'+esc(v.name)+'</span><small>'+(v.pack+1)+'·'+(v.slot+1)+'</small></button>').join(''):'<p class="note">Glisse ici une case du CT pour la garder sur le téléphone.</p>'}
+  const cur=k==='j'?'<button data-v="song" class="song"><span>Mon morceau : '+esc(P.name)+'</span><small>app</small></button>':'';
+  $('mPh').innerHTML=cur+(V.length?V.map(([v,i])=>'<button data-v="'+i+'"><span>'+esc(v.name)+'</span><small>'+(v.pack+1)+'·'+(v.slot+1)+'</small></button>').join(''):'<p class="note">Glisse ici une case du CT pour la garder sur le téléphone.</p>')}
 $('mKind').onclick=e=>{const b=e.target.closest('[data-mk]');if(!b)return;U.mk=b.dataset.mk;drawSons()};
 const mTy=k=>mkOf(k)[2];
 async function mCopy(port,k,i){const pk=P.ctPack,d=await CTX.read(port,pk,i,mTy(k));if(!d)throw new Error('case vide');const name=k==='s'?ctName(i):itemName(k,d);if(k!=='s')U.ctOcc[k][i]=name;await vaultAdd({kind:k,pack:pk,slot:i,name,wav:d.buffer.slice(0)});return name}
 async function mPut(port,k,i,data,name){const pk=P.ctPack,ty=mTy(k);if(k==='s'){await CTX.prep(port,pk);await CTX.write(port,pk,i,data,CTX.label(i,name+'.wav'))}
-  else{await CTX.prep(port,pk);await CTX.prepItem(port,pk,i,ty);await CTX.write(port,pk,i,data,String(i).padStart(2,'0')+'_'+name.replace(/[^A-Za-z0-9_.\- ]/g,'_')+(k==='j'?'.ncs':''),null,ty)}
+  else{await CTX.prep(port,pk);await CTX.prepItem(port,pk,i,ty);await CTX.write(port,pk,i,data,String(i).padStart(2,'0')+'_'+name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_.\- ]/g,'_')+(k==='j'?'.ncs':''),null,ty)}
   const back=await CTX.read(port,pk,i,ty);if(!CTX.eq(back,data))throw new Error('relecture différente')}
 const mEmpty=(k,i)=>k!=='s'&&!U.ctOcc?false:!mCell(k,i);
 function mFree(k){const n=mkOf(k)[3];for(let i=0;i<n;i++)if(mEmpty(k,i))return i;return-1}
@@ -1257,13 +1331,15 @@ async function mMove(k,a,b){const pk=P.ctPack,ty=mTy(k);if(!mEmpty(k,b)){if(k!==
       await mPut(port,'s',a,db,nb);await mPut(port,'s',b,da,na);$('ctMsg').textContent='Échangés. Les deux sont aussi dans le téléphone.'})},{l:'Annuler',f:()=>{}}]);return}
   ctOp('Déplacement…',async port=>{const d=await CTX.read(port,pk,a,ty),name=k==='s'?ctName(a):itemName(k,d);await mPut(port,k,b,d,name);await CTX.del(port,pk,a,ty);if(k!=='s'){U.ctOcc[k][b]=name;delete U.ctOcc[k][a]}
     const x=k==='s'&&PACK&&PACK.samples[a];if(x&&x.user&&x.ctPack===pk){PACK.samples[b]=x;PACK.samples[a]=emptySmp(a);saveUser()}$('ctMsg').textContent='« '+name+' » déplacé en '+(b+1)+'.'})}
+function mSendSong(i){if(P.ctPack==null){toast('Choisis d\'abord le pack');return}if(!mEmpty('j',i)){toast('La case '+(i+1)+' est prise. Choisis une case vide.');return}const d=NCS.write(P,ncsPatch);
+  ctOp('Envoi du morceau…',async port=>{await mPut(port,'j',i,d,P.name);U.ctOcc.j[i]=P.name;$('ctMsg').textContent='« '+P.name+' » est sur le CT, projet '+(i+1)+'. Charge-le sur la machine pour l\'écouter.'})}
 function mFromPhone(vi,i){const v=U.vault[vi],k=v.kind||'s',data=new Uint8Array(v.wav);if(P.ctPack==null){toast('Choisis d\'abord le pack');return}
   const go=()=>ctOp('Envoi…',async port=>{if(!mEmpty(k,i)){const old=await CTX.read(port,P.ctPack,i,mTy(k));if(old)await vaultAdd({kind:k,pack:P.ctPack,slot:i,name:k==='s'?ctName(i):itemName(k,old),wav:old.buffer.slice(0)})}await mPut(port,k,i,data,v.name);if(k!=='s')U.ctOcc[k][i]=v.name;$('ctMsg').textContent='« '+v.name+' » mis en '+(i+1)+'.'});
   if(mEmpty(k,i))return go();if(k!=='s'){toast('La case '+(i+1)+' est prise. Choisis une case vide.');return}
   popup($('mCT').querySelector('[data-mc="'+i+'"]'),[{l:'Remplacer « '+ctName(i)+' » (copie gardée)',dng:1,f:go},{l:'Annuler',f:()=>{}}])}
-function mCtMenu(el,i){const k=U.mk,pk=P.ctPack,ty=mTy(k);if(mEmpty(k,i)){const V=(U.vault||[]).map((v,j)=>[v,j]).filter(([v])=>(v.kind||'s')===k);popup(el,V.length?V.slice(0,4).map(([v,j])=>({l:'Mettre « '+v.name+' »',f:()=>mFromPhone(j,i)})):[{l:'Case vide',f:()=>{}}]);return}
+function mCtMenu(el,i){const k=U.mk,pk=P.ctPack,ty=mTy(k);if(mEmpty(k,i)){const V=(U.vault||[]).map((v,j)=>[v,j]).filter(([v])=>(v.kind||'s')===k);const it=V.slice(0,4).map(([v,j])=>({l:'Mettre « '+v.name+' »',f:()=>mFromPhone(j,i)}));if(k==='j')it.unshift({l:'Mettre mon morceau « '+P.name+' »',f:()=>mSendSong(i)});popup(el,it.length?it:[{l:'Case vide',f:()=>{}}]);return}
   if(k==='s'){ctSmpMenu(el,i);return}
-  popup(el,[{l:'Copier sur le tel',f:()=>ctOp('Copie…',async port=>{const n=await mCopy(port,k,i);$('ctMsg').textContent='« '+n+' » est sur le téléphone.'})},
+  popup(el,[k==='j'&&{l:'Ouvrir dans l\'app',f:()=>ctOp('Lecture du projet…',async port=>{const d=await CTX.read(port,pk,i,ty);ncsOpen(d,'le CT');$('ctMsg').textContent='Projet ouvert dans l\'app.'})},{l:'Copier sur le tel',f:()=>ctOp('Copie…',async port=>{const n=await mCopy(port,k,i);$('ctMsg').textContent='« '+n+' » est sur le téléphone.'})},
     {l:'Lire le nom',f:()=>ctOp('Lecture…',async port=>{const d=await CTX.read(port,pk,i,ty);U.ctOcc[k][i]=itemName(k,d)})},
     {l:'Déplacer',f:()=>{const t=parseInt(prompt('Vers quelle case ?',String(mFree(k)+1)),10)-1;if(t>=0&&t<mkOf(k)[3]&&t!==i)mMove(k,i,t)}},
     {l:'Supprimer',dng:1,f:()=>popup(el,[{l:'Supprimer (copie gardée sur le tel)',dng:1,f:()=>ctOp('Suppression…',async port=>{await mCopy(port,k,i);await CTX.del(port,pk,i,ty);delete U.ctOcc[k][i];$('ctMsg').textContent='Supprimé. Une copie est sur le téléphone.'})},{l:'Annuler',f:()=>{}}])}])}
@@ -1275,23 +1351,24 @@ function ctSmpMenu(el,i){const pk=P.ctPack,nm=ctName(i);popup(el,[
   {l:'Supprimer',dng:1,f:()=>popup(el,[{l:'Supprimer « '+nm+' » (copie gardée sur le tel)',dng:1,f:()=>ctOp('Suppression…',async port=>{await mCopy(port,'s',i);await CTX.del(port,pk,i);const x=PACK&&PACK.samples[i];if(x&&x.user&&x.ctPack===pk){x.sent=false;saveUser()}$('ctMsg').textContent='Supprimé. Une copie est sur le téléphone.'})},{l:'Annuler',f:()=>{}}])}])}
 function vaultMenu(el,k){const v=U.vault[k],kind=v.kind||'s';popup(el,[
   {l:'Remettre sur le CT',f:()=>{if(P.ctPack==null||!U.ctNames){toast('Choisis d\'abord le pack');return}const t=mEmpty(kind,v.slot)&&v.slot<mkOf(kind)[3]?v.slot:mFree(kind);if(t<0){toast('Plus de case libre');return}mFromPhone(k,t)}},
+  kind==='j'&&{l:'Ouvrir dans l\'app',f:()=>{try{ncsOpen(new Uint8Array(v.wav),'le téléphone');closeSheet()}catch(x){toast(x.message)}}},
   kind==='s'&&{l:'Ajouter à mes sons',f:()=>{ensurePack();const i=freeSlot(0);if(i<0){toast('Plus d\'emplacement libre');return}const w=new Uint8Array(v.wav);PACK.samples[i]={name:v.name.slice(0,16),raw:w.buffer.slice(0),buf:null,user:true,wav:w,sent:false};decodePack();saveUser();toast('« '+v.name+' » ajouté à l\'emplacement '+(i+1));drawSons()}},
   {l:'Renommer',f:async()=>{const n=(prompt('Nouveau nom',v.name)||'').trim().slice(0,16);if(!n)return;v.name=n;await idbSet('ctbak',U.vault);drawSons()}},
   {l:'Retirer du tel',dng:1,f:async()=>{U.vault.splice(k,1);await idbSet('ctbak',U.vault);drawSons()}}])}
 /* Glisser-déposer entre les deux colonnes */
 let MD=null;
 document.getElementById('sn_c').addEventListener('pointerdown',e=>{const c=e.target.closest('[data-mc],#mPh [data-v]');if(!c||U.xchg)return;const fromCT=c.dataset.mc!=null;if(fromCT&&mEmpty(U.mk,+c.dataset.mc)){MD={tap:c,x:e.clientX,y:e.clientY,empty:true};return}
-  MD={el:c,ct:fromCT,i:fromCT?+c.dataset.mc:+c.dataset.v,x:e.clientX,y:e.clientY,on:false,id:e.pointerId,t:setTimeout(()=>{if(MD&&!MD.on)mStart(e)},380)}});
-function mStart(e){MD.on=true;try{MD.el.setPointerCapture(MD.id)}catch(x){}const g=document.createElement('div');g.className='ghost2';g.textContent=MD.ct?(mCell(U.mk,MD.i)||'Case '+(MD.i+1)):U.vault[MD.i].name;document.body.appendChild(g);MD.g=g;mGhost(e)}
+  MD={el:c,ct:fromCT,song:c.dataset.v==='song',i:fromCT?+c.dataset.mc:(c.dataset.v==='song'?-1:+c.dataset.v),x:e.clientX,y:e.clientY,on:false,id:e.pointerId,t:setTimeout(()=>{if(MD&&!MD.on)mStart(e)},380)}});
+function mStart(e){MD.on=true;try{MD.el.setPointerCapture(MD.id)}catch(x){}const g=document.createElement('div');g.className='ghost2';g.textContent=MD.song?P.name:MD.ct?(mCell(U.mk,MD.i)||'Case '+(MD.i+1)):U.vault[MD.i].name;document.body.appendChild(g);MD.g=g;mGhost(e)}
 function mGhost(e){if(!MD||!MD.g)return;MD.g.style.left=e.clientX+'px';MD.g.style.top=e.clientY+'px';$$('.tgt',$('sn_c')).forEach(x=>x.classList.remove('tgt'));const t=mTarget(e);if(t)t.classList.add('tgt')}
 function mTarget(e,d){d=d||MD;const u=document.elementFromPoint(e.clientX,e.clientY);if(!u)return null;const c=u.closest('[data-mc]');if(c&&!(d.ct&&+c.dataset.mc===d.i))return c;if(d.ct&&u.closest('#mPhW'))return $('mPhW');return null}
 document.getElementById('sn_c').addEventListener('pointermove',e=>{if(!MD||MD.empty)return;if(!MD.on){if(Math.hypot(e.clientX-MD.x,e.clientY-MD.y)>12){if(Math.abs(e.clientY-MD.y)>Math.abs(e.clientX-MD.x)*1.3){clearTimeout(MD.t);MD=null;return}clearTimeout(MD.t);mStart(e)}return}e.preventDefault();mGhost(e)});
 document.getElementById('sn_c').addEventListener('pointerup',e=>{if(!MD)return;const d=MD;MD=null;clearTimeout(d.t);
   if(d.empty){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)mCtMenu(d.tap,+d.tap.dataset.mc);return}
-  if(!d.on){if(d.ct)mCtMenu(d.el,d.i);else vaultMenu(d.el,d.i);return}
+  if(!d.on){if(d.song){popup(d.el,[{l:'Glisse-le sur une case vide du CT',f:()=>{}}]);return}if(d.ct)mCtMenu(d.el,d.i);else vaultMenu(d.el,d.i);return}
   const t=mTarget(e,d);if(d.g)d.g.remove();$$('.tgt',$('sn_c')).forEach(x=>x.classList.remove('tgt'));if(!t)return;
   if(t.id==='mPhW'){ctOp('Copie sur le téléphone…',async port=>{const n=await mCopy(port,U.mk,d.i);$('ctMsg').textContent='« '+n+' » est sur le téléphone.'});return}
-  const to=+t.dataset.mc;if(d.ct)mMove(U.mk,d.i,to);else mFromPhone(d.i,to)});
+  const to=+t.dataset.mc;if(d.song)mSendSong(to);else if(d.ct)mMove(U.mk,d.i,to);else mFromPhone(d.i,to)});
 document.getElementById('sn_c').addEventListener('pointercancel',()=>{if(MD){clearTimeout(MD.t);if(MD.g)MD.g.remove();MD=null}});
 $('ctNew').onclick=()=>{if(!U.ctPacks){ctPacks();return}let id=-1;for(let k=1;k<32;k++)if(U.ctPacks[k]==null){id=k;break}if(id<0){toast('Le CT n\'a plus de place pour un pack');return}
   const n=(prompt('Nom du nouveau pack','Mon pack')||'').trim();if(!n)return;ctOp('Création du pack…',async port=>{const lb=await CTX.newPack(port,id,n);U.ctPacks=await CTX.packs(port);P.ctPack=id;save();$('ctMsg').textContent='Pack « '+lb.replace(/^\d+_/,'')+' » créé, vide. Charge-le sur le CT pour y jouer tes sons.'})};

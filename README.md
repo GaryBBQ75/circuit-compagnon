@@ -19,6 +19,7 @@ Tout tient dans un seul fichier, `index.html`, sans dépendance externe.
 - Par pas : vélocité, probabilité et micro-décalage, comme sur le CT.
 - Versions automatiques toutes les 3 minutes et avant chaque grosse action ; reprise là où on s'était arrêté.
 - Export audio en WAV ; écran d'accueil ; guide des réglages de la machine et écoute des messages du CT.
+- Projets du CT : ouvrir un projet du CT dans l'app, envoyer le morceau de l'app sur une case vide du CT, export et import de fichiers .ncs.
 - Réglages en double synchronisés en direct.
 - Bibliothèque de projets avec versions, sauvegarde locale.
 
