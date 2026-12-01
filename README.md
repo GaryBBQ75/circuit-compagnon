@@ -14,6 +14,11 @@ Tout tient dans un seul fichier, `index.html`, sans dépendance externe.
 - Sons : studio (micro, import, découpe en tranches), lanceur de samples sur le CT, envoi des samples au CT sans Novation Components, avec sauvegarde et relecture.
 - CT : écouter, copier, renommer, déplacer, supprimer les samples d'un pack ; créer et renommer un pack ; coffre sur le téléphone, rien n'est effacé sans copie.
 - Édition du son synthé (oscillateurs, filtre, enveloppes, LFO), envoyée en direct au CT ; lecture du son en cours sur le CT.
+- Sampler : hauteur, étirement, envers, aller-retour, tranches mélangées, bégaiement, filtre, saturation, vieux sampler, radio, écho, réverb, attaque et fondu, calculés avant l'envoi au CT.
+- Écran Machine : le CT et le téléphone côte à côte (samples, sons synthé, projets), glisser-déposer pour copier, envoyer ou déplacer.
+- Par pas : vélocité, probabilité et micro-décalage, comme sur le CT.
+- Versions automatiques toutes les 3 minutes et avant chaque grosse action ; reprise là où on s'était arrêté.
+- Export audio en WAV ; écran d'accueil ; guide des réglages de la machine et écoute des messages du CT.
 - Réglages en double synchronisés en direct.
 - Bibliothèque de projets avec versions, sauvegarde locale.
 
