@@ -299,7 +299,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <p class="note">Nom du projet</p><input type="text" id="pName" maxlength="32">
       <div class="rowi"><span id="packName">Aucun pack importé</span><button class="sq" data-imp>Importer un pack</button></div><input type="file" id="packIn" accept=".circuittrackspack,.zip,application/zip" hidden>
       <div class="pills"><button class="pill" id="libSave">Sauver une version</button><button class="pill" id="libNew">Nouveau projet</button><button class="pill" id="libDemo">Projet de démo</button></div>
-      <p class="note">Projet du CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,application/octet-stream" hidden>
+      <p class="note">Projet du CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,.zip,application/octet-stream,application/zip" hidden>
       <p class="note">Exporter en audio (fichier WAV, depuis le son du téléphone)</p><div class="pills"><button class="pill" data-exp="8">8 mesures</button><button class="pill" data-exp="16">16 mesures</button><button class="pill" data-exp="0" id="expFree">Libre</button></div><p class="note" id="expMsg"></p>
       <div id="libList"></div>
       <p class="note">Versions automatiques</p><div id="autoList"></div>
@@ -949,6 +949,15 @@ $('libNew').onclick=()=>{autoVer('avant nouveau projet');snap();restore(JSON.str
 $('libDemo').onclick=()=>{autoVer('avant projet de démo');snap();restore(JSON.stringify(demo()));RT.forEach((r,i)=>{if(P.tracks[i].clips[0])r.play=0});renderSession();drawLib();toast('Projet de démo')};
 
 
+
+/* Enregistrer un fichier : dans Claude, passe par la sauvegarde de la page (les .wav et .ncs partent dans un .zip), sinon téléchargement direct */
+function zipOne(name,data){const te=new TextEncoder(),nm=te.encode(name),c=CTX.crc(data),L=new Uint8Array(30+nm.length),C=new Uint8Array(46+nm.length),E=new Uint8Array(22),lv=new DataView(L.buffer),cv=new DataView(C.buffer),ev=new DataView(E.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,c,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,nm.length,true);L.set(nm,30);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,c,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nm.length,true);C.set(nm,46);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,1,true);ev.setUint16(10,1,true);ev.setUint32(12,C.length,true);ev.setUint32(16,L.length+data.length,true);return new Blob([L,data,C,E])}
+let DLC;async function saveFile(name,data){const dl=window.claude&&window.claude.use?await(DLC=DLC||window.claude.use('downloads')):null;
+  if(dl){const ok=/\.(webm|zip|json|txt|csv)$/i.test(name);try{await dl.save(ok?{filename:name,data:new Blob([data])}:{filename:name+'.zip',data:zipOne(name,data)});return true}catch(e){if(e&&e.code==='declined')return false;toast(e&&e.code==='host_unavailable'?'Ouvre l\'app dans un navigateur pour enregistrer ce fichier':'Enregistrement impossible ici');return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();return true}
 /* Export audio : on enregistre la sortie du téléphone pendant que le morceau joue */
 let EXP=null;
 function wavStereo(ab){const n=ab.length,ch=Math.min(2,ab.numberOfChannels),out=new Uint8Array(44+n*ch*2),dv=new DataView(out.buffer),tag=(o,t)=>{for(let i=0;i<4;i++)out[o+i]=t.charCodeAt(i)};
@@ -956,8 +965,8 @@ function wavStereo(ab){const n=ab.length,ch=Math.min(2,ab.numberOfChannels),out=
   const cs=[0,1].slice(0,ch).map(c=>ab.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(const d of cs){const v=Math.max(-1,Math.min(1,d[i]));dv.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return out}
 async function expStart(bars){audioInit();if(!U.snd){$('expMsg').textContent='Le son du téléphone est coupé (CT branché). Active « Son de démo » dans Réglages : l\'export enregistre le son du téléphone.';return}if(!window.MediaRecorder){toast('Export impossible dans ce navigateur');return}const dst=AC.createMediaStreamDestination();OUTN.connect(dst);const mr=new MediaRecorder(dst.stream),ch=[];
   EXP={mr,dst,bars};mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-  mr.onstop=async()=>{OUTN.disconnect(dst);$('expMsg').textContent='Préparation du fichier…';try{const ab=await AC.decodeAudioData(await new Blob(ch).arrayBuffer()),blob=new Blob([wavStereo(ab)],{type:'audio/wav'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.wav';document.body.appendChild(a);a.click();a.remove();
-    $('expMsg').textContent='Fichier prêt : '+ab.duration.toFixed(1)+' s, dans tes téléchargements.'}catch(e){$('expMsg').textContent='Export raté, réessaie.'}EXP=null;drawExp()};
+  mr.onstop=async()=>{OUTN.disconnect(dst);$('expMsg').textContent='Préparation du fichier…';try{const ab=await AC.decodeAudioData(await new Blob(ch).arrayBuffer());const ok=await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.wav',wavStereo(ab));
+    $('expMsg').textContent=ok?'Fichier prêt : '+ab.duration.toFixed(1)+' s, dans tes téléchargements.':'Fichier non enregistré.'}catch(e){$('expMsg').textContent='Export raté, réessaie.'}EXP=null;drawExp()};
   if(S.play)$('bPlay').click();await new Promise(r=>setTimeout(r,60));mr.start(250);$('bPlay').click();drawExp();
   if(bars){const ms=bars*4*60000/P.bpm+1500;EXP.t=setTimeout(expStop,ms);$('expMsg').textContent='Enregistrement de '+bars+' mesures…'}else $('expMsg').textContent='Enregistrement… touche « Terminer » pour finir.'}
 function expStop(){if(!EXP)return;clearTimeout(EXP.t);if(S.play)$('bPlay').click();setTimeout(()=>{if(EXP&&EXP.mr.state!=='inactive')EXP.mr.stop()},EXP.bars?50:900)}
@@ -1050,9 +1059,9 @@ const NCS=(()=>{
 
 const ncsPatch=T=>T.pd?T.pd:(PACK&&T.patch!=null&&PACK.patches[T.patch]&&PACK.patches[T.patch].d.length>=340?Array.from(PACK.patches[T.patch].d):Array.from(INIT));
 function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
-$('ncsOut').onclick=()=>{const b=NCS.write(P,ncsPatch),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));a.download=(P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs';document.body.appendChild(a);a.click();a.remove();toast('Projet exporté. Mets-le sur le CT depuis l\'écran Machine.')};
+$('ncsOut').onclick=async()=>{const b=NCS.write(P,ncsPatch);if(await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs',b))toast('Projet exporté. Tu peux aussi l\'envoyer directement depuis l\'écran Machine.')};
 $('ncsIn').onclick=()=>$('ncsFile').click();
-$('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{ncsOpen(new Uint8Array(await f.arrayBuffer()),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
+$('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{let ab=await f.arrayBuffer();if(new Uint8Array(ab)[0]===0x50){const z=unzip(ab),inner=f.name.replace(/\.zip$/i,'');ab=await z.get(inner);if(!ab)throw new Error('Pas de projet .ncs dans ce fichier zip')}ncsOpen(new Uint8Array(ab),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
 /* Barre du bas */
 const PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',STOP='<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 function upBar(){$('bPlay').innerHTML=S.play?STOP:PLAY;$('bPlay').setAttribute('aria-label',S.play?'Stop':'Lecture');$('bRec').classList.toggle('on',U.rec);$('bUndo').classList.toggle('off',!H.length);$('bRedo').classList.toggle('off',!R.length)}
