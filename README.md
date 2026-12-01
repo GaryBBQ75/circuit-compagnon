@@ -12,6 +12,8 @@ Tout tient dans un seul fichier, `index.html`, sans dépendance externe.
 - Mixer et effets du CT : volumes, reverb et delay globaux avec envoi par piste, sidechain, filtre master.
 - Jeu tactile : pad XY (filtre et espace), delay lancé depuis le nom d'une piste, roulements de drum à deux doigts.
 - Sons : studio (micro, import, découpe en tranches), lanceur de samples sur le CT, envoi des samples au CT sans Novation Components, avec sauvegarde et relecture.
+- CT : écouter, copier, renommer, déplacer, supprimer les samples d'un pack ; créer et renommer un pack ; coffre sur le téléphone, rien n'est effacé sans copie.
+- Édition du son synthé (oscillateurs, filtre, enveloppes, LFO), envoyée en direct au CT ; lecture du son en cours sur le CT.
 - Réglages en double synchronisés en direct.
 - Bibliothèque de projets avec versions, sauvegarde locale.
 
