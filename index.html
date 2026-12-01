@@ -299,6 +299,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <p class="note">Nom du projet</p><input type="text" id="pName" maxlength="32">
       <div class="rowi"><span id="packName">Aucun pack importé</span><button class="sq" data-imp>Importer un pack</button></div><input type="file" id="packIn" accept=".circuittrackspack,.zip,application/zip" hidden>
       <div class="pills"><button class="pill" id="libSave">Sauver une version</button><button class="pill" id="libNew">Nouveau projet</button><button class="pill" id="libDemo">Projet de démo</button></div>
+      <div id="pkProj"></div>
       <p class="note">Projet du CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,.zip,application/octet-stream,application/zip" hidden>
       <p class="note">Exporter en audio (fichier WAV, depuis le son du téléphone)</p><div class="pills"><button class="pill" data-exp="8">8 mesures</button><button class="pill" data-exp="16">16 mesures</button><button class="pill" data-exp="0" id="expFree">Libre</button></div><p class="note" id="expMsg"></p>
       <div id="libList"></div>
@@ -401,7 +402,8 @@ function unzip(ab){const dv=new DataView(ab),u8=new Uint8Array(ab);let e=u8.leng
 async function loadPack(ab,keep){const z=unzip(ab);if(!z.has('index.json'))throw new Error('index');const ix=JSON.parse(await z.get('index.json',true));
   const patches=await Promise.all((ix.patches||[]).map(async p=>{const b=new Uint8Array(await z.get(p.url));return{name:p.name,d:b.slice(11,351)}}));
   const samples=await Promise.all((ix.samples||[]).map(async x=>({name:prettyS(x.name),raw:await z.get(x.url),buf:null})));
-  for(const k in PPC)delete PPC[k];PACK={name:ix.name||'Pack',patches,samples};if(keep){idbSet('pack',ab);applyUser()}decodePack();
+  const projects=[];for(const x of ix.projects||[]){const d=await z.get(x.url);if(d&&new Uint8Array(d,0,4).every((v,i)=>v==='USER'.charCodeAt(i)))projects.push({name:x.name,d})}
+  for(const k in PPC)delete PPC[k];PACK={name:ix.name||'Pack',patches,samples,projects};if(keep){idbSet('pack',ab);applyUser()}decodePack();
   P.tracks.forEach((T,ti)=>{if(T.k==='s'&&T.patch==null)T.patch=T.i;applyPatch(ti,false)});renderAll();return PACK}
 function decodePack(){if(!AC||!PACK)return;PACK.samples.forEach(x=>{if(x&&x.raw&&!x.buf&&!x.dec){x.dec=1;AC.decodeAudioData(x.raw.slice(0)).then(b=>{x.buf=b}).catch(()=>{})}})}
 const INIT=(()=>{const d=new Uint8Array(340);const set=(o,v)=>d[o]=v;set(35,64);set(36,2);set(45,2);[42,43,44,51,52,53].forEach(o=>set(o,64));set(54,127);set(58,64);set(59,64);set(63,1);set(64,127);set(65,127);set(68,64);
@@ -940,10 +942,11 @@ let LIB=[];try{LIB=JSON.parse(localStorage.getItem('ctc2-lib'))||[]}catch(e){}
 function saveLib(){try{localStorage.setItem('ctc2-lib',JSON.stringify(LIB))}catch(e){}}
 const CTC=['#fb3535','#fa3474','#fa827d','#faa334','#fac37d','#faf234','#dbfa7d','#a1ef1a','#34fa37','#4bfa86','#34affa','#3457fa','#6e34fa','#fa4bce'];
 const pjCol=(name,c)=>c||CTC[[...String(name)].reduce((h,ch)=>h*31+ch.charCodeAt(0)>>>0,7)%CTC.length];
-function drawLib(){drawAuto();$('pName').value=P.name;$('packName').textContent=PACK?'Pack : '+PACK.name:'Aucun pack importé';$('libList').innerHTML=LIB.length?LIB.map((v,i)=>'<div class="it"><button class="pjc" data-col="'+i+'" style="background:'+pjCol(v.name,v.color)+'" aria-label="Couleur"></button><span>'+esc(v.name)+'<small>'+esc(v.when)+'</small></span><button class="sq" data-open="'+i+'">Ouvrir</button></div>').join(''):'<p class="note">Aucune version sauvée pour l\'instant.</p>'}
+function drawLib(){drawAuto();const pj=PACK&&PACK.projects||[];$('pkProj').innerHTML=pj.length?'<p class="note">Projets du pack « '+esc(PACK.name)+' »</p><div class="pills" style="flex-wrap:wrap">'+pj.map((x,i)=>'<button class="pill" data-pkp="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'';$('pName').value=P.name;$('packName').textContent=PACK?'Pack : '+PACK.name:'Aucun pack importé';$('libList').innerHTML=LIB.length?LIB.map((v,i)=>'<div class="it"><button class="pjc" data-col="'+i+'" style="background:'+pjCol(v.name,v.color)+'" aria-label="Couleur"></button><span>'+esc(v.name)+'<small>'+esc(v.when)+'</small></span><button class="sq" data-open="'+i+'">Ouvrir</button></div>').join(''):'<p class="note">Aucune version sauvée pour l\'instant.</p>'}
 $('tLib').onclick=()=>{drawLib();openSheet('shLib')};
 $('pName').oninput=e=>{P.name=e.target.value||'Sans titre';$('tName').textContent=P.name;save()};
 $('libSave').onclick=()=>{const d=new Date();LIB.unshift({color:P.color||(LIB.find(x=>x.name===P.name)||{}).color,name:P.name,when:d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),data:JSON.stringify(P)});LIB=LIB.slice(0,40);saveLib();drawLib();toast('Version sauvée')};
+$('pkProj').onclick=e=>{const b=e.target.closest('[data-pkp]');if(!b)return;const x=PACK.projects[+b.dataset.pkp];try{ncsOpen(new Uint8Array(x.d.slice(0)),'le pack');closeSheet()}catch(err){toast(err.message)}};
 $('libList').onclick=e=>{const cb=e.target.closest('[data-col]');if(cb){const v=LIB[+cb.dataset.col],cur=CTC.indexOf(pjCol(v.name,v.color));v.color=CTC[(cur+1)%CTC.length];LIB.filter(x=>x.name===v.name).forEach(x=>x.color=v.color);if(v.name===P.name){P.color=v.color;save()}saveLib();drawLib();return}const b=e.target.closest('[data-open]');if(!b)return;autoVer('avant ouverture d\'une version');snap();restore(LIB[+b.dataset.open].data);drawLib();toast('Version ouverte')};
 $('libNew').onclick=()=>{autoVer('avant nouveau projet');snap();restore(JSON.stringify(blank()));drawLib();toast('Nouveau projet')};
 $('libDemo').onclick=()=>{autoVer('avant projet de démo');snap();restore(JSON.stringify(demo()));RT.forEach((r,i)=>{if(P.tracks[i].clips[0])r.play=0});renderSession();drawLib();toast('Projet de démo')};
@@ -1018,28 +1021,38 @@ const NCS=(()=>{
   const blk=ti=>ti<2?ti*8:16+(ti-2)*8;                       // piste de l'app -> premier pattern du CT
   const ctTrack=ti=>ti<2?ti:ti+2;                              // ordre des scènes : S1, S2, M1, M2, D1 à D4
   const autoBase=k=>SO[k]+40,autoLen=k=>(k<63?stepStart(k+1):TAIL)-autoBase(k);
-  function write(P,patchOf){const b=blankBytes(),dv=new DataView(b.buffer),name=(P.name||'Morceau').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7E]/g,'').slice(0,32);
-    for(let i=0;i<32;i++)b[16+i]=i<name.length?name.charCodeAt(i):32;
-    const ci=COL.map(hex).indexOf(P.color);dv.setUint32(12,ci>=0?ci:11,true);b[0x34]=Math.max(40,Math.min(240,Math.round(P.bpm||120)));
-    P.tracks.forEach((T,ti)=>{T.clips.forEach((c,r)=>{if(!c)return;const k=blk(ti)+r,S=SO[k],st=stepStart(k);b[S]=Math.min(31,(c.len||16)-1);
+  const normClip=c=>c?JSON.stringify({len:c.len||16,notes:c.notes.map(n=>[n.s,n.n||0,n.l||1,n.v||96,n.p==null?1:n.p,n.m||0,n.smp==null?-1:n.smp]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]),auto:Object.keys(c.auto||{}).sort().filter(k=>c.auto[k]&&c.auto[k].some(v=>v!=null)).map(k=>[k,c.auto[k]])}):'';
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function clearBlock(b,k){const st=stepStart(k);if(isDrum(k)){b.fill(0,st+16,st+48);b.fill(7,st+48,st+80);b.fill(255,st+80,st+112);b.fill(0,st+112,st+144)}
+    else for(let i=0;i<32;i++){const o=st+i*28;b.fill(0,o,o+28);b[o+1]=7;for(let n=0;n<6;n++)b[o+7+n*4]=96}b.fill(255,autoBase(k),autoBase(k)+autoLen(k))}
+  // Écrit le morceau. Avec le projet d'origine (base), seul ce qui a changé est réécrit : le reste du fichier du CT reste intact.
+  function write(P,patchOf,base){const b=base?Uint8Array.from(base):blankBytes(),dv=new DataView(b.buffer),R=base?read(base,skeleton(P)):null,ch=(x,y)=>!R||!same(x,y);
+    const name=(P.name||'Morceau').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7E]/g,'').slice(0,32);
+    if(ch(P.name,R&&R.name))for(let i=0;i<32;i++)b[16+i]=i<name.length?name.charCodeAt(i):32;
+    if(ch(P.color,R&&R.color)){const ci=COL.map(hex).indexOf(P.color);dv.setUint32(12,ci>=0?ci:11,true)}
+    if(ch(P.bpm,R&&R.bpm))b[0x34]=Math.max(40,Math.min(240,Math.round(P.bpm||120)));
+    P.tracks.forEach((T,ti)=>{for(let r=0;r<8;r++){const c=T.clips[r],k=blk(ti)+r;if(R&&normClip(c)===normClip(R.tracks[ti].clips[r]))continue;if(R)clearBlock(b,k);if(!c)continue;
+      const S=SO[k],st=stepStart(k);b[S]=Math.min(31,(c.len||16)-1);
       if(T.k==='s'){for(let s=0;s<Math.min(32,c.len);s++){const ns=c.notes.filter(n=>n.s===s).slice(0,6);if(!ns.length)continue;const o=st+s*28;let mask=0,pr=1;
           ns.forEach((n,j)=>{mask|=1<<j;pr=Math.min(pr,n.p==null?1:n.p);b.set([Math.min(127,n.n+12),Math.min(96,Math.max(1,Math.round(n.l||1))*6),n.m||0,n.v||96],o+4+j*4)});b[o]=mask;b[o+1]=Math.max(0,Math.round(pr*8)-1)}}
       else{for(let s=0;s<Math.min(32,c.len);s++){const n=c.notes.find(x=>x.s===s);if(!n)continue;b[st+16+s]=n.v||96;b[st+48+s]=n.p==null?7:Math.max(0,Math.round(n.p*8)-1);b[st+80+s]=n.smp!=null?n.smp:255;b[st+112+s]=1<<(n.m||0)}}
       const keys=T.k==='s'?SAUTO:DAUTO,A=autoBase(k),L=autoLen(k),pps=Math.floor(192/(c.len||16));
-      keys.forEach((key,slot)=>{const a=c.auto&&c.auto[key];if(!a)return;for(let s=0;s<c.len;s++){const v=a[s];if(v==null)continue;for(let j=0;j<pps;j++){const o=slot*192+s*pps+j;if(o<L)b[A+o]=Math.max(0,Math.min(127,Math.round(v)))}}})})});
-    // Scènes, séquence et chaînes
-    const sc=P.scenes||[];sc.forEach((x,i)=>{if(!x)return;const o=0x38+i*40;b[o]=1;x.clips.forEach((r,ti)=>{if(r>=0){const e=o+8+ctTrack(ti)*4;b[e]=r;b[e+1]=r}})});
-    if(P.seq)b.set([P.seq[0],P.seq[1]],0x38+648);
-    P.tracks.forEach((T,ti)=>{const e=0x38+652+ctTrack(ti)*4;if(T.chain)b.set([T.chain[0],T.chain[1]],e)});
-    // Réglages du morceau
-    b[TAIL+16]=P.root||0;b[TAIL+17]=Math.max(0,SCL.indexOf(P.sc==='Penta majeure'?'Majeure':P.sc));const fx=P.fx||{};b[TAIL+19]=REVP[fx.rt!=null?fx.rt:2]||2;
-    b[TAIL+20]=P.tracks[0].pan;b[TAIL+21]=P.tracks[1].pan;
-    [0,1].forEach(i=>b.set(patchOf(P.tracks[i]).slice(0,340),0x26D14+i*340));
-    P.tracks.slice(2).forEach((T,i)=>b.set([T.smp||0,T.vol,T.p.pitch,T.p.decay,T.p.dist,T.p.eq,T.pan,0,T.rev,T.del,0],0x26FBC+i*11));
-    const ord=[0,1,2,3,4,5];ord.forEach((ti,i)=>{b[0x26FE8+i]=P.tracks[ti].rev;b[0x26FF8+i]=P.tracks[ti].del});
-    b.set([fx.rt!=null?fx.rt:2,fx.rd!=null?fx.rd:64,fx.dp!=null?fx.dp:64],0x26FF0);if(fx.df!=null)b[0x27002]=fx.df;b[0x27007]=fx.on===false?1:0;
-    [0,1].forEach(i=>{const T=P.tracks[i],on=T.scs!=null&&T.scs>=0,dep=T.scd||0;b.set([on?T.scs:4,5,50,T.scr!=null?T.scr:70,on?dep:0],0x27008+i*5);b[0x0CD64+(i?11:3)]=on?Math.max(1,Math.min(7,Math.round(dep/127*7))):0});
-    b[0x2701C]=P.tracks[0].vol;b[0x2701D]=P.tracks[1].vol;b[0x27020]=P.tracks[0].pan;b[0x27021]=P.tracks[1].pan;return b}
+      keys.forEach((key,slot)=>{const a=c.auto&&c.auto[key];if(!a)return;for(let s=0;s<c.len;s++){const v=a[s];if(v==null)continue;for(let j=0;j<pps;j++){const o=slot*192+s*pps+j;if(o<L)b[A+o]=Math.max(0,Math.min(127,Math.round(v)))}}})}});
+    const scs=x=>(x||[]).map(s=>s&&s.clips);if(ch(scs(P.scenes),R&&scs(R.scenes))){for(let i=0;i<16;i++){const o=0x38+i*40,x=(P.scenes||[])[i];b[o]=x?1:0;b.fill(0,o+8,o+40);if(x)x.clips.forEach((r,ti)=>{if(r>=0){const e=o+8+ctTrack(ti)*4;b[e]=r;b[e+1]=r}})}}
+    if(ch(P.seq||null,R&&R.seq))b.set(P.seq?[P.seq[0],P.seq[1],0,0]:[0,0,0,0],0x38+648);
+    P.tracks.forEach((T,ti)=>{const e=0x38+652+ctTrack(ti)*4;if(ch(T.chain||null,R&&R.tracks[ti].chain))b.set(T.chain?[T.chain[0],T.chain[1],0,0]:[0,0,0,0],e)});
+    if(ch([P.root,P.sc],R&&[R.root,R.sc])){b[TAIL+16]=P.root||0;b[TAIL+17]=Math.max(0,SCL.indexOf(P.sc==='Penta majeure'?'Majeure':P.sc))}
+    const fx=P.fx||{},rf=R&&R.fx;
+    if(ch([fx.rt,fx.rd,fx.dp],rf&&[rf.rt,rf.rd,rf.dp])){b[TAIL+19]=REVP[fx.rt!=null?fx.rt:2]||2;b.set([fx.rt!=null?fx.rt:2,fx.rd!=null?fx.rd:64,fx.dp!=null?fx.dp:64],0x26FF0)}
+    if(fx.df!=null&&ch(fx.df,rf&&rf.df))b[0x27002]=fx.df;if(ch(fx.on!==false,rf&&rf.on!==false))b[0x27007]=fx.on===false?1:0;
+    [0,1].forEach(i=>{const T=P.tracks[i],Q=R&&R.tracks[i];const pd=patchOf(T).slice(0,340);if(ch(pd,Q&&Q.pd))b.set(pd,0x26D14+i*340);
+      if(ch(T.pan,Q&&Q.pan)){b[TAIL+20+i]=T.pan;b[0x27020+i]=T.pan}if(ch(T.vol,Q&&Q.vol))b[0x2701C+i]=T.vol;if(ch(T.rev,Q&&Q.rev))b[0x26FE8+i]=T.rev;if(ch(T.del,Q&&Q.del))b[0x26FF8+i]=T.del;
+      if(ch([T.scs,T.scd,T.scr],Q&&[Q.scs,Q.scd,Q.scr])){const on=T.scs!=null&&T.scs>=0,dep=T.scd||0;b.set([on?T.scs:4,5,50,T.scr!=null?T.scr:70,on?dep:0],0x27008+i*5);b[0x0CD64+(i?11:3)]=on?Math.max(1,Math.min(7,Math.round(dep/127*7))):0}});
+    P.tracks.slice(2).forEach((T,i)=>{const Q=R&&R.tracks[i+2],o=0x26FBC+i*11,v=[T.smp||0,T.vol,T.p.pitch,T.p.decay,T.p.dist,T.p.eq,T.pan],q=Q&&[Q.smp||0,Q.vol,Q.p.pitch,Q.p.decay,Q.p.dist,Q.p.eq,Q.pan];
+      if(ch(v,q))b.set(v,o);if(ch(T.rev,Q&&Q.rev)){b[o+8]=T.rev;b[0x26FE8+2+i]=T.rev}if(ch(T.del,Q&&Q.del)){b[o+9]=T.del;b[0x26FF8+2+i]=T.del}});
+    return b}
+  // Squelette vide aux mêmes pistes, pour relire le projet d'origine
+  const skeleton=P=>({name:'',bpm:120,root:0,sc:'Mineure',fx:{},scenes:[],tracks:P.tracks.map(T=>({k:T.k,i:T.i,vol:100,pan:64,rev:0,del:0,p:T.k==='d'?{pitch:64,decay:127,dist:0,eq:64}:null,smp:0,clips:new Array(8).fill(null)}))});
   function read(b,base){if(b.length!==SIZE||String.fromCharCode(...b.subarray(0,4))!=='USER')throw new Error('ce n\'est pas un projet de Circuit Tracks');
     const P=base,dv=new DataView(b.buffer,b.byteOffset);P.name=String.fromCharCode(...b.subarray(16,48)).trim()||'Projet du CT';const ci=dv.getUint32(12,true);P.color=COL[ci]?hex(COL[ci]):null;P.bpm=b[0x34];
     P.root=b[TAIL+16]%12;P.sc=SCL[b[TAIL+17]]||'Mineure';
@@ -1053,13 +1066,14 @@ const NCS=(()=>{
     P.seq=b[0x38+649]>b[0x38+648]?[b[0x38+648],b[0x38+649]]:null;
     [0,1].forEach(i=>{const T=P.tracks[i];T.pd=Array.from(b.subarray(0x26D14+i*340,0x26D14+i*340+340));T.vol=b[0x2701C+i];T.pan=b[0x27020+i];T.rev=b[0x26FE8+i];T.del=b[0x26FF8+i];
       const sc=b.subarray(0x27008+i*5,0x27008+i*5+5),pre=b[0x0CD64+(i?11:3)];T.scs=pre&&sc[0]<4?sc[0]:null;T.scd=sc[4];T.scr=sc[3]});
-    P.tracks.slice(2).forEach((T,i)=>{const o=0x26FBC+i*11;T.smp=b[o];T.vol=b[o+1];T.p={pitch:b[o+2],decay:b[o+3],dist:b[o+4],eq:b[o+5]};T.pan=b[o+6];T.rev=b[o+8];T.del=b[o+9]});
+    P.tracks.slice(2).forEach((T,i)=>{const o=0x26FBC+i*11;T.smp=b[o];T.vol=b[o+1];T.p={pitch:b[o+2],decay:b[o+3],dist:b[o+4],eq:b[o+5]};T.pan=b[o+6];T.rev=b[0x26FE8+2+i];T.del=b[0x26FF8+2+i]});
     P.fx=Object.assign({},P.fx||{},{rt:b[0x26FF0],rd:b[0x26FF1],dp:b[0x26FF2],df:b[0x27002],on:!b[0x27007]});return P}
-  return{write,read,blankBytes,COL:COL.map(hex),SCL,SIZE}})();
+  return{write,read,blankBytes,COL:COL.map(hex),SCL,SIZE,normClip}})();
 
 const ncsPatch=T=>T.pd?T.pd:(PACK&&T.patch!=null&&PACK.patches[T.patch]&&PACK.patches[T.patch].d.length>=340?Array.from(PACK.patches[T.patch].d):Array.from(INIT));
-function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
-$('ncsOut').onclick=async()=>{const b=NCS.write(P,ncsPatch);if(await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs',b))toast('Projet exporté. Tu peux aussi l\'envoyer directement depuis l\'écran Machine.')};
+async function ncsBytes(){const base=P.ncsId?await idbGet('ncsb:'+P.ncsId):null;return NCS.write(P,ncsPatch,base?new Uint8Array(base):null)}
+function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);Q.ncsId='n'+Date.now().toString(36);idbSet('ncsb:'+Q.ncsId,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
+$('ncsOut').onclick=async()=>{const b=await ncsBytes();if(await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs',b))toast('Projet exporté. Tu peux aussi l\'envoyer directement depuis l\'écran Machine.')};
 $('ncsIn').onclick=()=>$('ncsFile').click();
 $('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{let ab=await f.arrayBuffer();if(new Uint8Array(ab)[0]===0x50){const z=unzip(ab),inner=f.name.replace(/\.zip$/i,'');ab=await z.get(inner);if(!ab)throw new Error('Pas de projet .ncs dans ce fichier zip')}ncsOpen(new Uint8Array(ab),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
 /* Barre du bas */
@@ -1340,7 +1354,7 @@ async function mMove(k,a,b){const pk=P.ctPack,ty=mTy(k);if(!mEmpty(k,b)){if(k!==
       await mPut(port,'s',a,db,nb);await mPut(port,'s',b,da,na);$('ctMsg').textContent='Échangés. Les deux sont aussi dans le téléphone.'})},{l:'Annuler',f:()=>{}}]);return}
   ctOp('Déplacement…',async port=>{const d=await CTX.read(port,pk,a,ty),name=k==='s'?ctName(a):itemName(k,d);await mPut(port,k,b,d,name);await CTX.del(port,pk,a,ty);if(k!=='s'){U.ctOcc[k][b]=name;delete U.ctOcc[k][a]}
     const x=k==='s'&&PACK&&PACK.samples[a];if(x&&x.user&&x.ctPack===pk){PACK.samples[b]=x;PACK.samples[a]=emptySmp(a);saveUser()}$('ctMsg').textContent='« '+name+' » déplacé en '+(b+1)+'.'})}
-function mSendSong(i){if(P.ctPack==null){toast('Choisis d\'abord le pack');return}if(!mEmpty('j',i)){toast('La case '+(i+1)+' est prise. Choisis une case vide.');return}const d=NCS.write(P,ncsPatch);
+async function mSendSong(i){if(P.ctPack==null){toast('Choisis d\'abord le pack');return}if(!mEmpty('j',i)){toast('La case '+(i+1)+' est prise. Choisis une case vide.');return}const d=await ncsBytes();
   ctOp('Envoi du morceau…',async port=>{await mPut(port,'j',i,d,P.name);U.ctOcc.j[i]=P.name;$('ctMsg').textContent='« '+P.name+' » est sur le CT, projet '+(i+1)+'. Charge-le sur la machine pour l\'écouter.'})}
 function mFromPhone(vi,i){const v=U.vault[vi],k=v.kind||'s',data=new Uint8Array(v.wav);if(P.ctPack==null){toast('Choisis d\'abord le pack');return}
   const go=()=>ctOp('Envoi…',async port=>{if(!mEmpty(k,i)){const old=await CTX.read(port,P.ctPack,i,mTy(k));if(old)await vaultAdd({kind:k,pack:P.ctPack,slot:i,name:k==='s'?ctName(i):itemName(k,old),wav:old.buffer.slice(0)})}await mPut(port,k,i,data,v.name);if(k!=='s')U.ctOcc[k][i]=v.name;$('ctMsg').textContent='« '+v.name+' » mis en '+(i+1)+'.'});
