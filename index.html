@@ -895,7 +895,7 @@ function setOut(id){S.out=id?S.acc.outputs.get(id)||null:null;if(S.out){U.snd=fa
 function setIn(id){if(S.inp)S.inp.onmidimessage=null;S.inp=id?S.acc.inputs.get(id)||null:null;if(S.inp)S.inp.onmidimessage=onMsg}
 function upCt(){$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté'}
 $('outSel').onchange=e=>setOut(e.target.value);$('inSel').onchange=e=>setIn(e.target.value);
-$('ctCon').onclick=async()=>{if(!navigator.requestMIDIAccess){$('ctState').textContent='Web MIDI absent de ce navigateur';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=listPorts;listPorts()}catch(e){$('ctState').textContent='Accès MIDI refusé ou bloqué ici'}};
+$('ctCon').onclick=async()=>{if(!navigator.requestMIDIAccess){$('ctState').textContent='Ce navigateur n\'a pas le MIDI. Utilise Chrome sur ordinateur ou Android (pas sur iPhone).';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=listPorts;listPorts()}catch(e){let inFrame=false;try{inFrame=window.top!==window}catch(x){inFrame=true}$('ctState').textContent=inFrame?'MIDI bloqué : l\'app est ouverte dans une page (Claude par exemple). Ouvre-la seule dans Chrome, depuis son adresse ou le fichier index.html.':'Accès MIDI refusé. Clique sur l\'icône à gauche de l\'adresse, mets « Appareils MIDI » sur Autoriser, puis réessaie.'}};
 
 /* Mixer */
 let MT='vol';const MTN={vol:'Volumes',rev:'Reverb',del:'Delay',sc:'Sidechain'};
