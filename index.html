@@ -241,7 +241,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.10 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.11 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -534,7 +534,7 @@ function trig(ti,note,vel,time,lenSteps,noOut,smp){if(!audible(ti))return;time=t
 /* Transport */
 const stepMs=()=>60000/P.bpm/4;let gk=-1,nextT=0;const SQ=[];
 function nowStep(){const now=performance.now();for(let i=SQ.length-1;i>=0;i--)if(SQ[i][1]<=now)return SQ[i][0]+(now-SQ[i][1])/stepMs();return SQ.length?SQ[0][0]-1+0:0}
-function startPlay(){if(S.play)return;audioInit();S.play=true;gk=-1;SQ.length=0;nextT=performance.now()+30;if(S.scene)S.scene.t0=0;RT.forEach(r=>{r.t0=0;if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined}});if(S.out&&U.clock&&!U.follow)send([0xFA]);upBar();if(U.mode==='ct'&&S.out&&!U.follow)ctStartHint()}
+function startPlay(){if(S.play)return;audioInit();S.play=true;gk=-1;SQ.length=0;nextT=performance.now()+30;if(S.scene)S.scene.t0=0;RT.forEach(r=>{r.t0=0;if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined}});if(S.out&&U.clock&&!U.follow)send([0xFA]);upBar();if(S.out&&!U.follow)ctStartHint()}
 function stopPlay(){S.play=false;const fromCT=U.follow||U.stopFromCT;U.follow=false;U.stopFromCT=false;if(S.out){if(U.clock&&!fromCT)send([0xFC]);[0,1].forEach(i=>send([0xB0|CH.s[i],123,0]))}upBar()}
 function onStep(k,t){const lq=P.lq||16;
   const sq=P.seq;if(S.scene&&sq&&S.sceneQ==null&&k-S.scene.t0>=S.scene.len&&S.scene.i>=sq[0]&&S.scene.i<=sq[1]){let nx=S.scene.i;for(let n=0;n<16;n++){nx=nx+1>sq[1]?sq[0]:nx+1;if(SCN()[nx])break}applyScene(nx,k)}
@@ -905,7 +905,7 @@ $('delF').oninput=e=>{fxDef();P.fx.df=+e.target.value;if(DELFB)DELFB.gain.value=
 
 /* Connexion au CT */
 function onMsg(e){const d=e.data;sniffLog(d);if((d[0]===0xF0||SX.part)&&sxIn(d))return;const st=d[0],ty=st&0xF0,ch=st&15;
-  if(st===0xFA||st===0xFB){U.ctRun=true;U.ctTx=true;if(U.mode==='ct'&&!S.play&&!U.xchg){U.follow=true;CK.t.length=0;startPlay()}return}else if(st===0xFC){U.ctRun=false;if(U.mode==='ct'&&S.play){U.stopFromCT=true;stopPlay()}return}else if(st===0xF8){U.ctTx=true;ctTempo();return}else if(ty===0x90||ty===0xB0)U.lastIn=performance.now();
+  if(st===0xFA||st===0xFB){U.ctRun=true;U.ctTx=true;if(!S.play&&!U.xchg){U.follow=true;CK.t.length=0;startPlay()}return}else if(st===0xFC){U.ctRun=false;if(S.play&&!U.burn){U.stopFromCT=true;stopPlay()}return}else if(st===0xF8){U.ctTx=true;ctTempo();return}else if(ty===0x90||ty===0xB0)U.lastIn=performance.now();
   if(ty===0x90&&d[2]>0){let ti=-1,n=d[1];if(ch===CH.s[0])ti=0;else if(ch===CH.s[1])ti=1;else if(ch===CH.drum){const i=DNOTE.indexOf(n);if(i>=0)ti=2+i}if(ti<0)return;
     FL[ti]=performance.now();padFlash(ti,n);if(U.rec&&S.play){const nn=recNote(ti,n,d[2]);if(nn&&ti<2)nn.l=2}}
   else if(ty===0xB0){const s=CH.s.indexOf(ch);if(s>=0){const i=MACRO.indexOf(d[1]);if(i>=0){P.tracks[s].mac[i]=d[2];audioParam(s);kDirty=true}}}}
@@ -1117,7 +1117,7 @@ $('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');
   if(act&&act.id===id){popup(b,[{l:'Retirer du téléphone',dng:1,f:()=>packDel(id)}]);return}packUse(id)});
 
 /* Qui joue : l'app (le CT sert de son, son séquenceur reste arrêté) ou le CT (l'app le démarre, suit le tempo et sert de télécommande) */
-U.mode=(()=>{try{return localStorage.getItem('ctc2-mode2')||'ct'}catch(e){return'ct'}})();U.clock=U.mode==='ct';
+U.mode=(()=>{try{return localStorage.getItem('ctc2-mode2')||'ct'}catch(e){return'ct'}})();U.clock=true;
 /* Quand le CT mène (Play pressé sur le CT), l'app prend son tempo : 24 tops d'horloge par noire */
 const CK={t:[]};function ctTempo(){if(!U.follow)return;const now=performance.now();CK.t.push(now);if(CK.t.length>49)CK.t.shift();if(CK.t.length<25)return;
   const bpm=Math.round(60000/((now-CK.t[0])/(CK.t.length-1)*24));if(bpm>=40&&bpm<=240&&Math.abs(bpm-P.bpm)>=1){P.bpm=bpm;if(openSh==='shSet')drawSet()}}
@@ -1129,11 +1129,11 @@ function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r
   RT.forEach((r,i)=>{r.q=undefined;r.play=i===ti?row:-1});U.burn=true;U.clock=true;U.hintSt=1;startPlay();toast('Gravure du clip dans le CT…');
   setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Fini. Si le CT n\'a pas défilé, allume le pad 31 (Shift + Save) et regrave. Éteins Rec.')},len*stepMs()+120)}
 function ctStartHint(){if(U.hintSt)return;U.hintSt=1;setTimeout(()=>{if(!S.play||U.ctTx)return;toast('Le CT ne démarre pas ? Sur le CT : Shift + Save, allume les pads 31 et 32, puis Play')},1800)}
-function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Play synchronisé : l\'app et le CT démarrent ensemble':'L\'app joue, le CT sert de son')}
+function setMode(m){U.mode=m;U.clock=true;try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Le CT joue, l\'app le pilote':'L\'app joue sur le CT et le démarre')}
 $('tMode').onclick=()=>{setMode(U.mode==='ct'?'app':'ct');drawModeChip()};drawModeChip();
 $('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
 function drawModeChip(){const b=$('tMode');if(b)b.innerHTML=U.mode==='ct'?'Joue : <b>CT</b>':'Joue : <b>app</b>'}
-function drawMode(){drawModeChip();$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes, le séquenceur du CT reste arrêté. Pour jouer un projet du CT ici, ouvre-le dans l\'app (Sons, Machine, Projets).'}
+function drawMode(){drawModeChip();$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes au CT et Play démarre aussi le CT : les patterns du CT jouent en même temps que les clips de l\'app. Pour enregistrer les notes de l\'app dans le CT, allume Rec sur le CT puis lance la lecture.'}
 
 /* App installable (mobile et ordinateur) et utilisable hors ligne, quand elle est servie depuis son adresse */
 (()=>{let top=true;try{top=window.top===window}catch(e){top=false}if(top&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
