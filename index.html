@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:50px;flex:none}
 .top h1{margin:0;text-align:center;font-size:17px;font-weight:500;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{min-width:44px;height:48px;display:grid;place-items:center}
+.ib{min-width:44px;height:48px;display:grid;place-items:center;position:relative}.ib.ctc::after{content:'';position:absolute;top:11px;right:9px;width:7px;height:7px;border-radius:50%;background:#4dd88a}
 main{flex:1;position:relative;overflow:hidden;overflow:clip}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 .view.on{display:flex}
@@ -240,7 +240,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.3 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.4 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -298,7 +298,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
         <p class="note">Glisse les poignées blanches pour garder le bon morceau. Touche la forme d'onde pour écouter, ou une tranche pour l'écouter seule.</p></div>
       <div id="sn_c" hidden><p class="note" id="ctState2"></p>
         <p class="note">Pack chargé sur le CT</p><div class="pills" id="ctPk"></div>
-        <div class="pills"><button class="pill" id="ctGet">Relire</button><button class="pill" id="ctNew">Nouveau pack</button><button class="pill" id="ctRen">Renommer le pack</button></div>
+        <div class="pills" style="flex-wrap:wrap"><button class="pill" id="ctGet">Relire</button><button class="pill" id="ctNew">Nouveau pack</button><button class="pill" id="ctRen">Renommer le pack</button></div>
         <div class="pills" id="mKind"></div>
         <div class="mcols"><div><p class="note" id="mCTt">Sur le CT</p><div class="mgrid" id="mCT"></div></div><div class="mph" id="mPhW"><p class="note">Sur le téléphone</p><div class="ctl" id="mPh"></div></div></div>
         <p class="note">Glisse une case du CT vers le téléphone pour la copier, du téléphone vers une case du CT pour l'y mettre, ou d'une case à l'autre pour la déplacer. Touche une case pour voir ce qu'on peut en faire.</p>
@@ -904,17 +904,21 @@ $('delF').oninput=e=>{fxDef();P.fx.df=+e.target.value;if(DELFB)DELFB.gain.value=
 
 /* Connexion au CT */
 function onMsg(e){const d=e.data;sniffLog(d);if((d[0]===0xF0||SX.part)&&sxIn(d))return;const st=d[0],ty=st&0xF0,ch=st&15;
+  if(st===0xFA||st===0xFB)U.ctRun=true;else if(st===0xFC)U.ctRun=false;else if(ty===0x90||ty===0xB0)U.lastIn=performance.now();
   if(ty===0x90&&d[2]>0){let ti=-1,n=d[1];if(ch===CH.s[0])ti=0;else if(ch===CH.s[1])ti=1;else if(ch===CH.drum){const i=DNOTE.indexOf(n);if(i>=0)ti=2+i}if(ti<0)return;
     FL[ti]=performance.now();padFlash(ti,n);if(U.rec&&S.play){const nn=recNote(ti,n,d[2]);if(nn&&ti<2)nn.l=2}}
   else if(ty===0xB0){const s=CH.s.indexOf(ch);if(s>=0){const i=MACRO.indexOf(d[1]);if(i>=0){P.tracks[s].mac[i]=d[2];audioParam(s);kDirty=true}}}}
-function listPorts(){const outs=[...S.acc.outputs.values()],ins=[...S.acc.inputs.values()];$('ports').hidden=false;
+function listPorts(){const had=!!S.out;if(S.out&&S.out.state==='disconnected')S.out=null;if(S.inp&&S.inp.state==='disconnected'){S.inp.onmidimessage=null;S.inp=null}
+  const outs=[...S.acc.outputs.values()].filter(p=>p.state!=='disconnected'),ins=[...S.acc.inputs.values()].filter(p=>p.state!=='disconnected');$('ports').hidden=false;
   $('outSel').innerHTML='<option value="">Aucun</option>'+outs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');$('inSel').innerHTML='<option value="">Aucun</option>'+ins.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
-  const fo=outs.find(p=>/circuit/i.test(p.name)),fi=ins.find(p=>/circuit/i.test(p.name));if(fo&&!S.out)setOut(fo.id);if(fi&&!S.inp)setIn(fi.id);if(S.out)$('outSel').value=S.out.id;if(S.inp)$('inSel').value=S.inp.id;upCt()}
+  const fo=outs.find(p=>/circuit/i.test(p.name)),fi=ins.find(p=>/circuit/i.test(p.name));if(fo&&!S.out)setOut(fo.id);if(fi&&!S.inp)setIn(fi.id);if(S.out)$('outSel').value=S.out.id;if(S.inp)$('inSel').value=S.inp.id;upCt();
+  const has=!!S.out;if(has&&!had){toast('Circuit Tracks branché');autoSync('connect')}else if(!has&&had){toast('Circuit Tracks débranché');U.ctNames=null;U.ctRun=false}}
 function setOut(id){S.out=id?S.acc.outputs.get(id)||null:null;if(S.out){U.snd=false;allParams()}upCt();drawSet()}
 function setIn(id){if(S.inp)S.inp.onmidimessage=null;S.inp=id?S.acc.inputs.get(id)||null:null;if(S.inp)S.inp.onmidimessage=onMsg}
-function upCt(){$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté'}
+function upCt(){$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté, branche-le en USB';$('ctCon').hidden=!!S.out;$$('#tSet1,#tSet2').forEach(b=>b.classList.toggle('ctc',!!S.out))}
 $('outSel').onchange=e=>setOut(e.target.value);$('inSel').onchange=e=>setIn(e.target.value);
-$('ctCon').onclick=async()=>{if(!navigator.requestMIDIAccess){$('ctState').textContent='Ce navigateur n\'a pas le MIDI. Utilise Chrome sur ordinateur ou Android (pas sur iPhone).';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=listPorts;listPorts()}catch(e){let inFrame=false;try{inFrame=window.top!==window}catch(x){inFrame=true}$('ctState').textContent=inFrame?'MIDI bloqué : l\'app est ouverte dans une page (Claude par exemple). Ouvre-la seule dans Chrome, depuis son adresse ou le fichier index.html.':'Accès MIDI refusé. Clique sur l\'icône à gauche de l\'adresse, mets « Appareils MIDI » sur Autoriser, puis réessaie.'}};
+async function midiConnect(silent){if(S.acc){listPorts();return}if(!navigator.requestMIDIAccess){if(!silent)$('ctState').textContent='Ce navigateur n\'a pas le MIDI. Utilise Chrome sur ordinateur ou Android (pas sur iPhone).';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=()=>listPorts();listPorts()}catch(e){let inFrame=false;try{inFrame=window.top!==window}catch(x){inFrame=true}if(!silent)$('ctState').textContent=inFrame?'MIDI bloqué : l\'app est ouverte dans une page (Claude par exemple). Ouvre-la seule dans Chrome, depuis son adresse ou le fichier index.html.':'Accès MIDI refusé. Clique sur l\'icône à gauche de l\'adresse, mets « Appareils MIDI » sur Autoriser, puis réessaie.'}}
+$('ctCon').onclick=()=>midiConnect(false);
 
 /* Mixer */
 let MT='vol';const MTN={vol:'Volumes',rev:'Reverb',del:'Delay',sc:'Sidechain'};
@@ -1204,6 +1208,26 @@ const TP={drain(){SX.q=[]},send(b){if(S.out)S.out.send(b)},next(ms){return new P
 function sxIn(d){if(d[0]===0xF0)SX.part=[];if(SX.part===null)return false;for(const b of d)if(b<0xF8)SX.part.push(b);if(SX.part[SX.part.length-1]===0xF7){SX.q.push(Uint8Array.from(SX.part));SX.part=null;if(SX.w){const w=SX.w;SX.w=null;w()}}return true}
 const ctPort=()=>window.__fakeCT||TP;
 const ctOk=()=>!!window.__fakeCT||(!!S.out&&!!S.inp&&!!S.sx);
+/* L'app comme extension du CT : connexion et synchro des sons sans bouton.
+   Jamais pendant que le CT ou l'app joue (un échange bloque l'écran du CT), jamais d'écrasement. */
+const AS={busy:false,want:false,t:null};
+const ctIdle=()=>!S.play&&!U.xchg&&!U.ctRun&&performance.now()-(U.lastIn||-1e9)>4000;
+function ctPackGuess(){if(P.ctPack==null){try{const v=localStorage.getItem('ctc2-ctpack');if(v)P.ctPack=+v}catch(e){}}return P.ctPack}
+function ctPackKeep(){try{localStorage.setItem('ctc2-ctpack',P.ctPack==null?'':String(P.ctPack))}catch(e){}}
+function autoSync(why){if(window.__noAuto)return;AS.want=true;clearTimeout(AS.t);AS.t=setTimeout(autoRun,why==='connect'?1200:300)}
+function askPack(){SN.tab='c';openSheet('shSmp');drawSons();$('ctMsg').textContent='Une seule fois : touche le pack chargé sur ton CT (son numéro s\'affiche sur le CT). Ensuite tout se fait seul.'}
+async function autoRun(){if(!AS.want||AS.busy||!ctOk())return;if(!ctIdle()){AS.t=setTimeout(autoRun,3000);return}
+  AS.want=false;AS.busy=true;const port=ctPort();
+  try{if(ctPackGuess()==null){U.ctPacks=await CTX.session(port,()=>CTX.packs(port));askPack();return}
+    U.ctNames=await CTX.session(port,()=>CTX.names(port,P.ctPack));ensurePack();
+    let moved=0;for(const j of toSend()){if(!ctName(j.i))continue;const t=freeSlot(0);if(t<0)break;PACK.samples[t]=j.x;PACK.samples[j.i]=emptySmp(j.i);P.tracks.forEach(T=>{if(T.smp===j.i)T.smp=t});moved++}
+    if(moved){saveUser();save()}
+    const n=toSend().length;if(n){await ctSend(false);if(!U.ctNeed)toast(n>1?n+' sons envoyés au CT':'Son envoyé au CT')}
+    else toast('CT synchronisé : '+Object.keys(U.ctNames).length+' sons sur le pack '+(P.ctPack+1));
+  }catch(e){toast('Synchro avec le CT impossible : '+e.message)}finally{AS.busy=false;if(openSh==='shSmp')drawSons();if(AS.want)AS.t=setTimeout(autoRun,500)}}
+$('ctPk').addEventListener('click',e=>{if(e.target.closest('[data-pk]'))setTimeout(()=>{ctPackKeep();autoSync('pack')},0)});
+(async()=>{if(!navigator.requestMIDIAccess)return;try{if(window.top!==window)return}catch(e){return}let st='prompt';try{st=(await navigator.permissions.query({name:'midi',sysex:true})).state}catch(e){}
+  if(st==='denied')return;if(st==='granted')midiConnect(true);else document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f,true);midiConnect(true)},true)})();
 
 function emptySmp(i){return{name:'Vide',raw:null,buf:null,empty:true}}
 function ensurePack(){if(!PACK)PACK={name:'Mes sons',patches:[],samples:[]};for(let i=0;i<SMP_MAX;i++)if(!PACK.samples[i])PACK.samples[i]=emptySmp(i)}
@@ -1297,7 +1321,7 @@ async function smKeep(){if(!SM.buf)return;ensurePack();const n=Math.max(1,SM.sl)
   const res=await smResult(),L=Math.floor(res.length/n),parts=[];for(let k=0;k<n;k++){const p=res.slice(k*L,(k+1)*L),fi=Math.min(96,p.length>>2),fo=Math.min(n>1?96:480,p.length>>2);for(let i=0;i<fi;i++)p[i]*=i/fi;for(let i=0;i<fo;i++)p[p.length-1-i]*=i/fo;let pk=0;for(const v of p)pk=Math.max(pk,Math.abs(v));if(pk>.001)for(let i=0;i<p.length;i++)p[i]*=.89/pk;parts.push(wavOf(p))}
   snap();parts.forEach((wav,k)=>{const i=slot+k;PACK.samples[i]={name:n>1?base.slice(0,13)+' '+(k+1):base,raw:wav.buffer.slice(0),buf:null,user:true,wav,sent:false}});decodePack();saveUser();
   const T=P.tracks[U.tr];if(T&&T.k==='d'){T.smp=slot;LS[T.i]=-1}save();
-  toast(n>1?n+' tranches rangées aux emplacements '+(slot+1)+' à '+(slot+n):'« '+base+' » rangé à l\'emplacement '+(slot+1));SM.slot=-1;SN.tab='l';drawSons()}
+  toast(n>1?n+' tranches rangées aux emplacements '+(slot+1)+' à '+(slot+n):'« '+base+' » rangé à l\'emplacement '+(slot+1));SM.slot=-1;SN.tab='l';drawSons();if(ctOk())autoSync('keep')}
 
 /* Lanceur : joue un sample du pack sur un drum du CT, et sur le téléphone */
 function lnDef(){if(!P.lnch)P.lnch={d:3,full:true}}
@@ -1308,7 +1332,7 @@ function launchSmp(slot){lnDef();audioInit();const ti=2+P.lnch.d,T=P.tracks[ti];
 /* Envoi au CT */
 function sxBusy(on,msg){if(on&&S.play)stopPlay();U.xchg=on;$('ctProg').hidden=!on;if(msg)$('ctMsg').textContent=msg}
 function ctProgress(i,n,label){$('ctProg').firstChild.style.width=(i/n*100)+'%';if(label)$('ctMsg').textContent=label}
-async function ctPacks(){if(!ctOk()){toast('Connecte d\'abord le CT dans les réglages');return}const port=ctPort();sxBusy(true,'Lecture des packs du CT…');
+async function ctPacks(){if(!ctOk()){toast('Branche le CT en USB, l\'app le détecte toute seule');return}const port=ctPort();sxBusy(true,'Lecture des packs du CT…');
   try{U.ctPacks=await CTX.session(port,()=>CTX.packs(port));$('ctMsg').textContent=Object.keys(U.ctPacks).length+' packs sur le CT. Choisis celui qui est chargé.'}catch(e){$('ctMsg').textContent='Le CT ne répond pas : '+e.message}finally{sxBusy(false)}drawSons()}
 async function ctNames(){const port=ctPort(),pk=P.ctPack;sxBusy(true,'Lecture des noms…');
   try{U.ctNames=await CTX.session(port,()=>CTX.names(port,pk));$('ctMsg').textContent=Object.keys(U.ctNames).length+' samples sur ce pack du CT.'}catch(e){$('ctMsg').textContent='Lecture impossible : '+e.message}finally{sxBusy(false)}drawSons()}
@@ -1339,7 +1363,7 @@ function drawSons(){ensurePack();lnDef();$$('#snTabs button').forEach(b=>b.class
     drawMachine();
     $('ctSend').textContent=U.ctNeed?'Sauvegarder les anciens et remplacer':'Envoyer '+js.length+' son'+(js.length>1?'s':'')+' au CT';$('ctSend').disabled=!js.length;
     $('ctTime').textContent='Tes sons : '+userTime().toFixed(1)+' s. Le CT garde environ '+Math.round(CT_TIME)+' s de samples au total, sons du pack compris.';
-    $('ctState2').textContent=ctOk()?'CT connecté'+(P.ctPack!=null&&pk?' · pack « '+(pk[P.ctPack]||'').replace(/^\d+_/,'')+' »':''):'CT non connecté. Branche-le en USB (câble data) puis Réglages, Connecter. Il faut Chrome, sur Android ou ordinateur.'}}
+    $('ctState2').textContent=ctOk()?'CT connecté'+(P.ctPack!=null&&pk?' · pack « '+(pk[P.ctPack]||'').replace(/^\d+_/,'')+' »':''):'CT non détecté. Branche-le en USB (câble data) : l\'app le trouve toute seule. Il faut Chrome, sur Android ou ordinateur.'}}
 function drawStudio(){$('smRec').classList.toggle('on',!!SM.rec);$('smRec').textContent=SM.rec?'Arrêter':'Enregistrer';const has=!!SM.buf;['smPlay','smTrim','smKeep'].forEach(id=>$(id).disabled=!has);
   $('smSl').innerHTML=[[0,'Entier'],[4,'4 tranches'],[8,'8'],[16,'16']].map(([v,n])=>'<button class="pill'+(SM.sl===v?' on':'')+'" data-sl="'+v+'">'+n+'</button>').join('');
   const fs=SM.slot>=0?SM.slot:freeSlot(0);$('smDest').textContent=fs<0?'Plus d\'emplacement libre':'Rangé à l\'emplacement '+(fs+1)+(SM.sl>1?' à '+(fs+SM.sl):'')+(PACK.samples[fs]&&!PACK.samples[fs].empty?' (remplace « '+PACK.samples[fs].name+' »)':'');
@@ -1363,9 +1387,9 @@ $('smW').addEventListener('pointermove',e=>{if(!smG||!smG.h)return;const v=smX(e
 $('smW').addEventListener('pointerup',e=>{if(!smG)return;const g=smG;smG=null;if(g.h&&g.moved){smFxChanged();return}if(SM.sl>1&&g.v>SM.a&&g.v<SM.b){const k=Math.floor((g.v-SM.a)/(SM.b-SM.a)*SM.sl),w=(SM.b-SM.a)/SM.sl;smPlay(SM.a+k*w,SM.a+(k+1)*w)}else smPlay(SM.a,SM.b)});
 $('ctGet').onclick=ctPacks;
 $('ctPk').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;P.ctPack=+b.dataset.pk;U.ctNames=null;U.ctOcc=null;U.ctNeed=null;save();drawSons();ctOp('Lecture du pack…',async port=>{await mLoad(port);$('ctMsg').textContent='Pack lu.'})};
-$('ctSend').onclick=()=>{if(!ctOk()){toast('Connecte d\'abord le CT');return}ctSend(!!U.ctNeed)};
+$('ctSend').onclick=()=>{if(!ctOk()){toast('Branche le CT en USB, l\'app le détecte toute seule');return}ctSend(!!U.ctNeed)};
 /* Rangement des samples du CT, packs et coffre */
-async function ctOp(msg,fn){if(!ctOk()){toast('Connecte d\'abord le CT');return}if(U.xchg)return;const port=ctPort();sxBusy(true,msg);
+async function ctOp(msg,fn){if(!ctOk()){toast('Branche le CT en USB, l\'app le détecte toute seule');return}if(U.xchg)return;const port=ctPort();sxBusy(true,msg);
   try{await CTX.session(port,async()=>{await fn(port);if(P.ctPack!=null){const keep=U.ctOcc;U.ctNames=await CTX.names(port,P.ctPack);if(!keep)await mLoad(port)}})}catch(e){$('ctMsg').textContent='Arrêté : '+e.message}finally{sxBusy(false)}drawSons()}
 const ctName=i=>((U.ctNames&&U.ctNames[i])||'').replace(/^\d+_/,'').replace(/\.wav$/i,'');
 const ctFree=()=>{for(let i=0;i<64;i++)if(!(U.ctNames&&U.ctNames[i]))return i;return-1};
