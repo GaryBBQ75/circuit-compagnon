@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Circuit Compagnon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121216">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: sobre et direct, un instrument avant d'être une app
@@ -1098,6 +1102,9 @@ U.mode=(()=>{try{return localStorage.getItem('ctc2-mode')||'app'}catch(e){return
 function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Le CT joue son projet, l\'app le démarre et le pilote':'L\'app joue, le CT sert de son')}
 $('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
 function drawMode(){$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT joue son propre projet. Lecture et arrêt démarrent le CT, et tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés.':'L\'app envoie ses notes, le séquenceur du CT reste arrêté. Pour jouer un projet du CT ici, ouvre-le dans l\'app (Sons, Machine, Projets).'}
+
+/* App installable (mobile et ordinateur) et utilisable hors ligne, quand elle est servie depuis son adresse */
+(()=>{let top=true;try{top=window.top===window}catch(e){top=false}if(top&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 /* Barre du bas */
 const PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',STOP='<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 function upBar(){$('bPlay').innerHTML=S.play?STOP:PLAY;$('bPlay').setAttribute('aria-label',S.play?'Stop':'Lecture');$('bRec').classList.toggle('on',U.rec);$('bUndo').classList.toggle('off',!H.length);$('bRedo').classList.toggle('off',!R.length)}

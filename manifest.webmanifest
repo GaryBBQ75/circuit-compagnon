@@ -1,0 +1,17 @@
+{
+  "name": "Circuit Compagnon",
+  "short_name": "Compagnon",
+  "description": "Compose, joue et pilote ton Circuit Tracks depuis ton téléphone ou ton ordinateur.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121216",
+  "theme_color": "#121216",
+  "lang": "fr",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
