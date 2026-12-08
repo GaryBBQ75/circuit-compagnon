@@ -240,7 +240,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.6 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.7 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -444,7 +444,7 @@ function patchFx(ti){const T=P.tracks[ti],n=TN[ti];if(!n||T.k!=='s')return;const
   if(!q){n.sh.curve=null;n.cw.gain.value=0;[n.eqB,n.eqM,n.eq].forEach(e=>e.gain.value=0);return}
   n.sh.curve=q.dist>6?curve(q.dist,q.dt):null;n.cw.gain.value=q.chor/127*.8;n.cl.frequency.value=.1+q.crt/127*6;n.cg.gain.value=.0005+q.cdp/127*.006;n.cd.delayTime.value=.008+q.cdl/127*.02;n.cf.gain.value=q.cfb/127*.6;
   const e=q.eq;n.eqB.frequency.value=40*Math.pow(2,e[0]/127*3.3);n.eqB.gain.value=(e[1]-64)/64*12;n.eqM.frequency.value=300*Math.pow(2,e[2]/127*3.8);n.eqM.gain.value=(e[3]-64)/64*12;n.eq.frequency.value=2000*Math.pow(2,e[4]/127*3);n.eq.gain.value=(e[5]-64)/64*12}
-function presetName(T){if(T.k==='s'&&T.pd&&!T.patchEd){const n=String.fromCharCode(...T.pd.slice(0,16)).replace(/[^\x20-\x7E]/g,'').trim();if(n)return n}if(!PACK)return T.k==='s'?'Son de démo':'Son de démo';if(T.k==='s')return T.patch!=null&&PACK.patches[T.patch]?(PACK.patches[T.patch].name+(isEmptyPatch(T.patch)?' (vide)':'')):'Son de démo';const x=PACK.samples[T.smp];if((!x||x.empty)&&U.ctNames&&U.ctNames[T.smp])return ctName(T.smp);return x?x.name:'Sample'}
+function presetName(T){if(T.k==='s'&&T.pd&&!T.patchEd){const n=String.fromCharCode(...T.pd.slice(0,16)).replace(/[^\x20-\x7E]/g,'').trim();if(n)return n}if(!PACK)return T.k==='s'?'Son de démo':'Son de démo';if(T.k==='s')return T.patch!=null&&PACK.patches[T.patch]?(PACK.patches[T.patch].name+(isEmptyPatch(T.patch)?' (vide)':'')):'Son de démo';const x=PACK.samples[T.smp];if(!x||x.empty){if(U.ctNames&&U.ctNames[T.smp])return ctName(T.smp);return S.out?'Son du CT':'Son de démo'}return x.name}
 
 /* Moteur de son de démo */
 let AC=null,MST=null,MF=null,REV=null,DEL=null,DELFB=null,REVG=null,DELG=null,DELPAN=null,TN=[],NB=null;const curves={};
@@ -1228,7 +1228,7 @@ async function autoRun(){if(!AS.want||AS.busy||!ctOk())return;if(!ctIdle()){AS.t
     if(moved){saveUser();save()}
     const n=toSend().length;if(n){await ctSend(false);if(!U.ctNeed)toast(n>1?n+' sons envoyés au CT':'Son envoyé au CT')}
     else toast('CT synchronisé : '+Object.keys(U.ctNames).length+' sons sur le pack '+(P.ctPack+1));
-  }catch(e){toast('Synchro avec le CT impossible : '+e.message)}finally{AS.busy=false;if(openSh==='shSmp')drawSons();if(AS.want)AS.t=setTimeout(autoRun,500)}}
+  }catch(e){toast('Synchro avec le CT impossible : '+e.message)}finally{AS.busy=false;if(openSh==='shSmp')drawSons();if(U.view==='ses')renderSession();if(AS.want)AS.t=setTimeout(autoRun,500)}}
 $('ctPk').addEventListener('click',e=>{if(e.target.closest('[data-pk]'))setTimeout(()=>{ctPackKeep();autoSync('pack')},0)});
 (async()=>{if(!navigator.requestMIDIAccess)return;try{if(window.top!==window)return}catch(e){return}let st='prompt';try{st=(await navigator.permissions.query({name:'midi',sysex:true})).state}catch(e){}
   if(st==='denied')return;if(st==='granted')midiConnect(true);else document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f,true);midiConnect(true)},true)})();
