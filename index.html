@@ -219,6 +219,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Longueur des nouveaux clips</span><button class="sq" data-len="16">16 pas</button><button class="sq" data-len="32">32 pas</button></div>
       <div class="rowi"><span id="ctState">Circuit Tracks non connecté</span><button class="sq" id="ctCon">Connecter</button></div>
       <div id="ports" hidden><p class="note">Vers le CT</p><select id="outSel"></select><p class="note">Depuis le CT</p><select id="inSel"></select></div>
+      <p class="note">Qui joue ?</p><div class="pills" id="modeSel"><button class="pill" data-mode="app">L'app joue</button><button class="pill" data-mode="ct">Le CT joue</button></div><p class="note" id="modeTxt"></p>
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
@@ -361,7 +362,7 @@ if(!P||!Array.isArray(P.tracks)||P.tracks.length!==6)P=demo();
 const RT=P.tracks.map(()=>({play:-1,q:undefined,sel:0,t0:0}));
 const posOf=(ti,c,st)=>{const rel=st-RT[ti].t0;return((rel%c.len)+c.len)%c.len};
 RT.forEach((r,i)=>{if(P.tracks[i].clips[0])r.play=0});
-const U={view:'ses',tr:0,tab:0,rec:false,rate:0,railRate:false,oct:3,lastKey:null,drag:null,snd:true,clock:true,edEraser:false};
+const U={view:'ses',tr:0,tab:0,rec:false,rate:0,railRate:false,oct:3,lastKey:null,drag:null,snd:true,clock:false,edEraser:false};
 const S={play:false,out:null,inp:null,acc:null};
 
 /* Annuler, sauvegarde */
@@ -522,7 +523,7 @@ function onStep(k,t){const lq=P.lq||16;
   P.tracks.forEach((T,ti)=>{const r=RT[ti];if(r.play<0)return;let c=T.clips[r.play];if(!c){r.play=-1;return}
     if(k-r.t0>=c.len){const ch=T.chain;if(ch&&r.play>=ch[0]&&r.play<=ch[1]){let nx=r.play+1;if(nx>ch[1])nx=ch[0];if(T.clips[nx])r.play=nx}r.t0=k;c=T.clips[r.play]}
     const pos=(k-r.t0)%c.len;
-    for(const n of c.notes)if(n.s===pos&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;trig(ti,n.n,n.v,t+(n.m||0)*stepMs()/6,n.l,false,n.smp)}
+    for(const n of c.notes)if(n.s===pos&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;trig(ti,n.n,n.v,t+(n.m||0)*stepMs()/6,n.l,U.mode==='ct',n.smp)}
     for(const key in c.auto){const a=c.auto[key];if(a&&a[pos]!=null&&!(U.drag&&U.drag.ti===ti&&U.drag.key===key))setParam(ti,key,a[pos],t,true)}});
   if(S.out&&U.clock)for(let j=0;j<6;j++)send([0xF8],t+j*stepMs()/6)}
 setInterval(()=>{const now=performance.now();
@@ -855,7 +856,7 @@ let sheetDrag=null;$$('.sheet .sh').forEach(h=>{h.addEventListener('pointerdown'
 function drawSet(){$('bpmV').textContent=P.bpm;$('tgKey').classList.toggle('on',P.inKey);
   $('roots').innerHTML=NN.map((n,i)=>'<button class="pill'+(i===P.root?' on':'')+'" data-r="'+i+'">'+n+'</button>').join('');
   $('scales').innerHTML=Object.keys(SCALES).map(k=>'<button class="pill'+(k===P.sc?' on':'')+'" data-s="'+k+'">'+k+'</button>').join('');
-  $$('[data-len]').forEach(b=>b.classList.toggle('on',+b.dataset.len===P.len));$$('[data-lq]').forEach(b=>b.classList.toggle('on',+b.dataset.lq===(P.lq||16)));drawFx();$('tgClk').classList.toggle('on',U.clock);$('tgSnd').classList.toggle('on',U.snd)}
+  $$('[data-len]').forEach(b=>b.classList.toggle('on',+b.dataset.len===P.len));$$('[data-lq]').forEach(b=>b.classList.toggle('on',+b.dataset.lq===(P.lq||16)));drawFx();$('tgClk').classList.toggle('on',U.clock);if(typeof drawMode==='function')drawMode();$('tgSnd').classList.toggle('on',U.snd)}
 [$('tSet1'),$('tSet2')].forEach(b=>b.onclick=()=>{drawSet();openSheet('shSet')});
 $('bpmM').onclick=()=>{P.bpm=clamp(P.bpm-1,40,240);allParams(true);drawSet();save()};$('bpmP').onclick=()=>{P.bpm=clamp(P.bpm+1,40,240);allParams(true);drawSet();save()};
 $('tgKey').onclick=()=>{P.inKey=!P.inKey;drawSet();save()};
@@ -1091,6 +1092,12 @@ function drawPacks(){const act=PACK&&PACKS.find(x=>x.name===PACK.name);$('packNa
   $('pkList').innerHTML=PACKS.map(x=>'<button data-pk2="'+x.id+'" class="'+(act&&act.id===x.id?'on':'')+'" style="--pc:'+pjCol(x.name)+'">'+esc(x.name)+'<small>'+(act&&act.id===x.id?'actif':(x.n||'toucher pour l\'utiliser'))+'</small></button>').join('')+'<button class="add" data-imp>+ Importer un pack</button>'}
 $('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');if(!b)return;const id=b.dataset.pk2,act=PACK&&PACKS.find(x=>x.name===PACK.name);
   if(act&&act.id===id){popup(b,[{l:'Retirer du téléphone',dng:1,f:()=>packDel(id)}]);return}packUse(id)});
+
+/* Qui joue : l'app (le CT sert de son, son séquenceur reste arrêté) ou le CT (l'app le démarre, suit le tempo et sert de télécommande) */
+U.mode=(()=>{try{return localStorage.getItem('ctc2-mode')||'app'}catch(e){return'app'}})();U.clock=U.mode==='ct';
+function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Le CT joue son projet, l\'app le démarre et le pilote':'L\'app joue, le CT sert de son')}
+$('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
+function drawMode(){$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT joue son propre projet. Lecture et arrêt démarrent le CT, et tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés.':'L\'app envoie ses notes, le séquenceur du CT reste arrêté. Pour jouer un projet du CT ici, ouvre-le dans l\'app (Sons, Machine, Projets).'}
 /* Barre du bas */
 const PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',STOP='<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 function upBar(){$('bPlay').innerHTML=S.play?STOP:PLAY;$('bPlay').setAttribute('aria-label',S.play?'Stop':'Lecture');$('bRec').classList.toggle('on',U.rec);$('bUndo').classList.toggle('off',!H.length);$('bRedo').classList.toggle('off',!R.length)}
