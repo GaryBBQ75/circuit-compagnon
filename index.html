@@ -25,6 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:50px;flex:none}
+.mdc{height:30px;padding:0 10px;border-radius:15px;background:var(--p2);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}.mdc b{color:var(--ink)}#vSes .top{grid-template-columns:52px 1fr auto 52px}
 .top h1{margin:0;text-align:center;font-size:17px;font-weight:500;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{min-width:44px;height:48px;display:grid;place-items:center;position:relative}.ib.ctc::after{content:'';position:absolute;top:11px;right:9px;width:7px;height:7px;border-radius:50%;background:#4dd88a}
 main{flex:1;position:relative;overflow:hidden;overflow:clip}
@@ -205,7 +206,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
 <body>
 <main id="main">
   <section class="view on" id="vSes">
-    <div class="top"><button class="ib" id="tLib" aria-label="Mes projets"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button><h1 id="tName">Mon morceau</h1><button class="ib" id="tSet1" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button></div>
+    <div class="top"><button class="ib" id="tLib" aria-label="Mes projets"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button><h1 id="tName">Mon morceau</h1><button class="mdc" id="tMode" aria-label="Qui joue">CT</button><button class="ib" id="tSet1" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button></div>
     <div class="ses"><div class="pick" id="pick" hidden><span id="pickT"></span><button id="pickX">Annuler</button></div><div class="sg" id="sg"></div><p class="hint" id="sHint">Mêmes gestes pour les clips et les scènes · toucher : lancer · deux fois : ouvrir (éditeur du clip, menu de la scène) · maintenir jusqu'au rond plein : attraper le clip (rond blanc) ou enregistrer la scène (rond rouge) · glisser : enchaîner. Nom de piste glissé vers le haut : lancer un delay. Pad en bas : glisser à gauche ou à droite pour filtrer, vers le haut pour l'espace. Une scène vide s'enregistre aussi d'un toucher. Pistes · toucher : ouvrir.<button id="hintOk">Compris</button></p></div>
     <div class="scb" id="scb" aria-label="Scènes"></div>
     <div class="mfs" id="mfs"><i></i><b></b><em></em><span>Filtre master · glisse</span></div>
@@ -240,7 +241,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.8 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.9 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -1129,8 +1130,10 @@ function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r
   setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Gravé : éteins Rec sur le CT, les notes sont dans son pattern')},len*stepMs()+120)}
 function ctStartHint(){if(U.hintSt)return;U.hintSt=1;setTimeout(()=>{if(!S.play||U.ctTx)return;toast('Le CT ne démarre pas ? Sur le CT : Shift + Save, allume les pads 31 et 32, puis Play')},1800)}
 function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Play synchronisé : l\'app et le CT démarrent ensemble':'L\'app joue, le CT sert de son')}
+$('tMode').onclick=()=>{setMode(U.mode==='ct'?'app':'ct');drawModeChip()};drawModeChip();
 $('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
-function drawMode(){$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes, le séquenceur du CT reste arrêté. Pour jouer un projet du CT ici, ouvre-le dans l\'app (Sons, Machine, Projets).'}
+function drawModeChip(){const b=$('tMode');if(b)b.innerHTML=U.mode==='ct'?'Joue : <b>CT</b>':'Joue : <b>app</b>'}
+function drawMode(){drawModeChip();$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes, le séquenceur du CT reste arrêté. Pour jouer un projet du CT ici, ouvre-le dans l\'app (Sons, Machine, Projets).'}
 
 /* App installable (mobile et ordinateur) et utilisable hors ligne, quand elle est servie depuis son adresse */
 (()=>{let top=true;try{top=window.top===window}catch(e){top=false}if(top&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
