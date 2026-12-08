@@ -240,7 +240,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.7 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.8 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -541,7 +541,7 @@ function onStep(k,t){const lq=P.lq||16;
   P.tracks.forEach((T,ti)=>{const r=RT[ti];if(r.play<0)return;let c=T.clips[r.play];if(!c){r.play=-1;return}
     if(k-r.t0>=c.len){const ch=T.chain;if(ch&&r.play>=ch[0]&&r.play<=ch[1]){let nx=r.play+1;if(nx>ch[1])nx=ch[0];if(T.clips[nx])r.play=nx}r.t0=k;c=T.clips[r.play]}
     const pos=(k-r.t0)%c.len;
-    for(const n of c.notes)if(n.s===pos&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;trig(ti,n.n,n.v,t+(n.m||0)*stepMs()/6,n.l,U.mode==='ct',n.smp)}
+    for(const n of c.notes)if(n.s===pos&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;trig(ti,n.n,n.v,t+(n.m||0)*stepMs()/6,n.l,U.mode==='ct'&&!U.burn,n.smp)}
     for(const key in c.auto){const a=c.auto[key];if(a&&a[pos]!=null&&!(U.drag&&U.drag.ti===ti&&U.drag.key===key))setParam(ti,key,a[pos],t,true)}});
   if(S.out&&U.clock&&!U.follow)for(let j=0;j<6;j++)send([0xF8],t+j*stepMs()/6)}
 setInterval(()=>{const now=performance.now();
@@ -803,10 +803,10 @@ $('pads').addEventListener('pointerup',padUp);$('pads').addEventListener('pointe
 const edc=$('edc');let ed=null;
 function edRows(){const sc=P.inKey?SCALES[P.sc]:[0,1,2,3,4,5,6,7,8,9,10,11],r=[];for(let o=0;o<2;o++)sc.forEach(d=>r.push(12*(U.oct+1+o)+P.root+d));r.push(12*(U.oct+3)+P.root);return r}
 function openEditor(){const T=P.tracks[U.tr],{c,row}=curClip();if(!c)return;if(T.k==='d'&&PACK&&!openEditor.tip){openEditor.tip=1;setTimeout(()=>toast('Maintiens un pas pour lui donner un autre sample'),400)}$('edT').textContent=T.n+' · clip '+(row+1);document.documentElement.style.setProperty('--acc',T.c);
-  const tl=[['16 pas','len16'],['32 pas','len32']].concat(T.k==='s'?[['Plus bas','dn'],['Plus haut','up'],['Variation','var'],['Idée au hasard','rnd']]:[['Variation','var'],['Idée au hasard','rnd']]).concat([['Doubler','dbl'],['Gomme','era'],['Effacer les notes','clr'],['Effacer l\'automation','clra'],['Actions du clip…','menu']]);
+  const tl=[['Graver dans le CT','burn'],['16 pas','len16'],['32 pas','len32']].concat(T.k==='s'?[['Plus bas','dn'],['Plus haut','up'],['Variation','var'],['Idée au hasard','rnd']]:[['Variation','var'],['Idée au hasard','rnd']]).concat([['Doubler','dbl'],['Gomme','era'],['Effacer les notes','clr'],['Effacer l\'automation','clra'],['Actions du clip…','menu']]);
   $('edTools').innerHTML=tl.map(([n,a])=>'<button class="sq'+((a==='len16'&&c.len===16)||(a==='len32'&&c.len===32)||(a==='era'&&U.edEraser)?' on':'')+'" data-a="'+a+'">'+n+'</button>').join('');drawLnSel();openSheet('shEd')}
 function degMove(n,k){if(!P.inKey)return n+k;const all=[];for(let o=0;o<11;o++)SCALES[P.sc].forEach(d=>all.push(12*o+P.root+d));let i=all.indexOf(n);if(i<0)i=all.findIndex(m=>m>n);return all[clamp(i+k,0,all.length-1)]}
-$('edTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=P.tracks[U.tr],{c}=curClip();if(!c)return;if(a==='era'){U.edEraser=!U.edEraser;openEditor();return}if(a==='menu'){RT[U.tr].sel=curClip().row;openClipMenu(b);return}snap();
+$('edTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=P.tracks[U.tr],{c}=curClip();if(!c)return;if(a==='era'){U.edEraser=!U.edEraser;openEditor();return}if(a==='menu'){RT[U.tr].sel=curClip().row;openClipMenu(b);return}if(a==='burn'){burnClip(b);return}snap();
   if(a==='len16'||a==='len32'){const l=a==='len16'?16:32;c.notes=c.notes.filter(n=>n.s<l);c.notes.forEach(n=>n.l=Math.min(n.l,l-n.s));for(const k in c.auto){const x=c.auto[k];c.auto[k]=x.slice(0,l).concat(new Array(Math.max(0,l-x.length)).fill(null))}c.len=l}
   else if(a==='dn'||a==='up')c.notes.forEach(n=>n.n=clamp(degMove(n.n,a==='up'?1:-1),0,127));
   else if(a==='var'){if(T.k==='s')c.notes.forEach(n=>{const r=Math.random();if(r<.25)n.n=degMove(n.n,Math.random()<.5?-1:1);else if(r<.35)n.n=degMove(n.n,Math.random()<.5?-2:2);else if(r<.5)n.v=clamp(n.v+(Math.random()*60-30|0),30,127)});
@@ -1120,6 +1120,13 @@ U.mode=(()=>{try{return localStorage.getItem('ctc2-mode2')||'ct'}catch(e){return
 /* Quand le CT mène (Play pressé sur le CT), l'app prend son tempo : 24 tops d'horloge par noire */
 const CK={t:[]};function ctTempo(){if(!U.follow)return;const now=performance.now();CK.t.push(now);if(CK.t.length>49)CK.t.shift();if(CK.t.length<25)return;
   const bpm=Math.round(60000/((now-CK.t[0])/(CK.t.length-1)*24));if(bpm>=40&&bpm<=240&&Math.abs(bpm-P.bpm)>=1){P.bpm=bpm;if(openSh==='shSet')drawSet()}}
+/* Graver un clip dans le CT : le CT enregistre les notes qu'il reçoit, comme si on jouait sur ses pads.
+   Seul Rec doit être allumé à la main sur le CT ; l'app le démarre, joue le clip une fois, puis l'arrête. */
+function burnClip(el){if(!S.out){toast('Branche le CT en USB, l\'app le détecte toute seule');return}const ti=U.tr,{c,row}=curClip();if(!c||!c.notes.length){toast('Ce clip est vide');return}
+  popup(el,[{l:'Rec est allumé sur le CT : grave',f:()=>burnGo(ti,row)},{l:'Annuler',f:()=>{}}]);toast('Sur le CT, choisis la piste '+P.tracks[ti].n+' et appuie sur Rec (le rond)')}
+function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r.play),clk=U.clock,len=P.tracks[ti].clips[row].len;
+  RT.forEach((r,i)=>{r.q=undefined;r.play=i===ti?row:-1});U.burn=true;U.clock=true;U.hintSt=1;startPlay();toast('Gravure du clip dans le CT…');
+  setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Gravé : éteins Rec sur le CT, les notes sont dans son pattern')},len*stepMs()+120)}
 function ctStartHint(){if(U.hintSt)return;U.hintSt=1;setTimeout(()=>{if(!S.play||U.ctTx)return;toast('Le CT ne démarre pas ? Sur le CT : Shift + Save, allume les pads 31 et 32, puis Play')},1800)}
 function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Play synchronisé : l\'app et le CT démarrent ensemble':'L\'app joue, le CT sert de son')}
 $('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
