@@ -184,8 +184,21 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
 .lib .it small{display:block;color:var(--mut);font-size:12px}
 @media(orientation:landscape) and (max-height:560px){
  .tv{flex-direction:row}.tvL{width:50%;display:flex;flex-direction:column}.surf{margin-top:0;border-top:0}.strip{flex:1;min-height:40px}
- .kn{padding:8px 6px 4px;gap:4px 0}.k svg{width:48px;height:48px}.top{height:42px}.bar .ib{height:44px}.cl{height:40px}.sc{height:40px}}
-@media(min-width:900px){body{max-width:560px;margin:0 auto;border-inline:1px solid var(--ln)}}
+ .kn{padding:8px 6px 4px;gap:4px 0}.k svg{width:48px;height:48px}.top{height:42px}.bar .ib{height:44px}.sc{height:40px}}
+/* Responsive : la grille de clips remplit la hauteur ; en large, scènes et pad passent à droite */
+.ses{display:flex;flex-direction:column}
+.sg{flex:1;grid-template-rows:auto repeat(8,minmax(52px,1fr));max-height:calc(46px + 8*104px)}
+.sg .cl{height:auto;min-height:52px}
+.sheet{margin:0 auto;max-width:720px}
+@media(min-width:700px){.sh{padding:0 8px}.welc{max-width:560px;margin:0 auto}}
+@media(min-width:900px),(orientation:landscape) and (max-height:560px){
+ #vSes.on{display:grid;grid-template-columns:minmax(0,1fr) var(--side,380px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"t t" "g s" "g x"}
+ #vSes>.top{grid-area:t}#vSes>.ses{grid-area:g;padding-right:4px}#vSes>.scb{grid-area:s;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 10px 8px 4px;align-content:start}#vSes>.mfs{grid-area:x;height:auto;margin:0 10px 10px 4px}
+ .bar{grid-template-columns:repeat(7,minmax(0,110px));justify-content:center}
+ .tv{flex-direction:row}.tvL{width:46%;max-width:620px;display:flex;flex-direction:column}.surf{margin-top:0;border-top:0}.strip{flex:1;min-height:40px;margin-bottom:10px}}
+@media(min-width:900px){.wel{align-items:center}.welc{border-radius:18px}.scp{height:52px}.th{height:54px}}
+@media(min-width:1300px){#vSes.on{--side:440px}}
+@media(orientation:landscape) and (max-height:560px){#vSes.on{--side:min(40vw,320px)}.ses{padding-bottom:4px}.sg{gap:3px;grid-template-rows:auto repeat(8,minmax(27px,1fr))}.sg .cl{min-height:27px}.th{height:38px}.th small{display:none}.scp{height:34px}.mfs span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -227,7 +240,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.2 du 8 décembre, mise à jour automatique</p>
+      <p class="note" id="ver">Version 1.3 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
