@@ -241,7 +241,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.9 du 8 décembre</p>
+      <p class="note" id="ver">Version 1.10 du 8 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -1124,10 +1124,10 @@ const CK={t:[]};function ctTempo(){if(!U.follow)return;const now=performance.now
 /* Graver un clip dans le CT : le CT enregistre les notes qu'il reçoit, comme si on jouait sur ses pads.
    Seul Rec doit être allumé à la main sur le CT ; l'app le démarre, joue le clip une fois, puis l'arrête. */
 function burnClip(el){if(!S.out){toast('Branche le CT en USB, l\'app le détecte toute seule');return}const ti=U.tr,{c,row}=curClip();if(!c||!c.notes.length){toast('Ce clip est vide');return}
-  popup(el,[{l:'Rec est allumé sur le CT : grave',f:()=>burnGo(ti,row)},{l:'Annuler',f:()=>{}}]);toast('Sur le CT, choisis la piste '+P.tracks[ti].n+' et appuie sur Rec (le rond)')}
+  popup(el,[{l:'Rec est allumé sur le CT : grave',f:()=>burnGo(ti,row)},{l:'Annuler',f:()=>{}}]);toast('Sur le CT : piste '+P.tracks[ti].n+', Rec allumé. Le CT doit suivre l\'horloge (Shift + Save, pad 31 allumé)')}
 function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r.play),clk=U.clock,len=P.tracks[ti].clips[row].len;
   RT.forEach((r,i)=>{r.q=undefined;r.play=i===ti?row:-1});U.burn=true;U.clock=true;U.hintSt=1;startPlay();toast('Gravure du clip dans le CT…');
-  setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Gravé : éteins Rec sur le CT, les notes sont dans son pattern')},len*stepMs()+120)}
+  setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Fini. Si le CT n\'a pas défilé, allume le pad 31 (Shift + Save) et regrave. Éteins Rec.')},len*stepMs()+120)}
 function ctStartHint(){if(U.hintSt)return;U.hintSt=1;setTimeout(()=>{if(!S.play||U.ctTx)return;toast('Le CT ne démarre pas ? Sur le CT : Shift + Save, allume les pads 31 et 32, puis Play')},1800)}
 function setMode(m){U.mode=m;U.clock=m==='ct';try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Play synchronisé : l\'app et le CT démarrent ensemble':'L\'app joue, le CT sert de son')}
 $('tMode').onclick=()=>{setMode(U.mode==='ct'?'app':'ct');drawModeChip()};drawModeChip();
