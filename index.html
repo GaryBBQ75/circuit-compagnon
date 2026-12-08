@@ -139,6 +139,7 @@ main{flex:1;position:relative;overflow:hidden;overflow:clip}
 .pjc{flex:none;width:22px;height:22px;border-radius:50%;margin-right:10px;border:2px solid #0006}
 .ctl .cfg{display:block;text-align:left;padding:10px 12px;min-height:0}.cfg b{display:block;font-weight:500;font-size:14px}.cfg small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.cfg em{font-style:normal;color:var(--acc)}.sniff{max-height:160px;overflow:auto;background:var(--p1);border-radius:8px;padding:8px;font-size:11px;color:#bbb;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 .mph .song{background:var(--p3)}
+.pkl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.pkl button{position:relative;min-height:56px;border-radius:10px;background:var(--p1);text-align:left;padding:8px 10px 8px 14px;font-size:13px;overflow:hidden}.pkl button::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc,#666)}.pkl button small{display:block;color:var(--mut);font-size:11px;margin-top:2px}.pkl button.on{background:var(--p2);outline:2px solid var(--acc);outline-offset:-2px}.pkl .add{display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:600}
 .pills{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .pill{flex:none;min-width:44px;height:40px;padding:0 14px;border-radius:20px;background:var(--p3);font-weight:500}
 .pill.on{background:#eee;color:#111}
@@ -296,14 +297,14 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
   <div class="sheet lib" id="shLib">
     <div class="sh"><span></span><h2>Mes projets</h2><button class="ok" data-close>OK</button></div>
     <div class="sb">
-      <p class="note">Nom du projet</p><input type="text" id="pName" maxlength="32">
-      <div class="rowi"><span id="packName">Aucun pack importé</span><button class="sq" data-imp>Importer un pack</button></div><input type="file" id="packIn" accept=".circuittrackspack,.zip,application/zip" hidden>
-      <div class="pills"><button class="pill" id="libSave">Sauver une version</button><button class="pill" id="libNew">Nouveau projet</button><button class="pill" id="libDemo">Projet de démo</button></div>
+      <p class="note">Morceau en cours</p><input type="text" id="pName" maxlength="32">
+      <div class="pills"><button class="pill" id="libSave">Sauver une version</button><button class="pill" id="libNew">Nouveau</button><button class="pill" id="libDemo">Démo</button></div>
+      <p class="note">Mes packs <small id="packName"></small></p><div class="pkl" id="pkList"></div><input type="file" id="packIn" accept=".circuittrackspack,.zip,application/zip" hidden>
       <div id="pkProj"></div>
-      <p class="note">Projet du CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,.zip,application/octet-stream,application/zip" hidden>
-      <p class="note">Exporter en audio (fichier WAV, depuis le son du téléphone)</p><div class="pills"><button class="pill" data-exp="8">8 mesures</button><button class="pill" data-exp="16">16 mesures</button><button class="pill" data-exp="0" id="expFree">Libre</button></div><p class="note" id="expMsg"></p>
-      <div id="libList"></div>
+      <p class="note">Mes versions</p><div id="libList"></div>
       <p class="note">Versions automatiques</p><div id="autoList"></div>
+      <p class="note">Échanger un fichier avec le CT (.ncs)</p><div class="pills"><button class="pill" id="ncsOut">Exporter pour le CT</button><button class="pill" id="ncsIn">Ouvrir un projet du CT</button></div><input type="file" id="ncsFile" accept=".ncs,.zip,application/octet-stream,application/zip" hidden>
+      <p class="note">Exporter en audio (son du téléphone)</p><div class="pills"><button class="pill" data-exp="8">8 mesures</button><button class="pill" data-exp="16">16 mesures</button><button class="pill" data-exp="0" id="expFree">Libre</button></div><p class="note" id="expMsg"></p>
       <p class="note">Les versions restent sur ce téléphone. Tu peux toujours revenir en arrière.</p>
     </div>
   </div>
@@ -935,14 +936,14 @@ $('preL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;audioIni
   if(U.flip){const T=P.tracks[U.tr];snap();if(i===T.smp)delete U.flip.smp;else U.flip.smp=i;trig(U.tr,0,U.flip.v,performance.now(),1,true,i);U.flip=null;save();openEditor();return}
   setPreset(U.tr,i);drawBrowser()};
 document.addEventListener('click',e=>{if(e.target.closest('[data-imp]')){audioInit();$('packIn').click()}});
-$('packIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;toast('Lecture du pack…');try{const ab=await f.arrayBuffer();await loadPack(ab,true);toast('Pack « '+PACK.name+' » : '+PACK.patches.length+' patchs, '+PACK.samples.length+' samples');drawLib();if(openSh==='shPre')drawBrowser()}catch(err){toast('Fichier non reconnu comme pack Circuit Tracks')}e.target.value=''};
+$('packIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;toast('Lecture du pack…');try{const ab=await f.arrayBuffer();await packAdd(ab);toast('Pack « '+PACK.name+' » : '+PACK.patches.length+' patchs, '+PACK.samples.length+' samples');drawLib();if(openSh==='shPre')drawBrowser()}catch(err){toast('Fichier non reconnu comme pack Circuit Tracks')}e.target.value=''};
 
 /* Projets et versions */
 let LIB=[];try{LIB=JSON.parse(localStorage.getItem('ctc2-lib'))||[]}catch(e){}
 function saveLib(){try{localStorage.setItem('ctc2-lib',JSON.stringify(LIB))}catch(e){}}
 const CTC=['#fb3535','#fa3474','#fa827d','#faa334','#fac37d','#faf234','#dbfa7d','#a1ef1a','#34fa37','#4bfa86','#34affa','#3457fa','#6e34fa','#fa4bce'];
 const pjCol=(name,c)=>c||CTC[[...String(name)].reduce((h,ch)=>h*31+ch.charCodeAt(0)>>>0,7)%CTC.length];
-function drawLib(){drawAuto();const pj=PACK&&PACK.projects||[];$('pkProj').innerHTML=pj.length?'<p class="note">Projets du pack « '+esc(PACK.name)+' »</p><div class="pills" style="flex-wrap:wrap">'+pj.map((x,i)=>'<button class="pill" data-pkp="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'';$('pName').value=P.name;$('packName').textContent=PACK?'Pack : '+PACK.name:'Aucun pack importé';$('libList').innerHTML=LIB.length?LIB.map((v,i)=>'<div class="it"><button class="pjc" data-col="'+i+'" style="background:'+pjCol(v.name,v.color)+'" aria-label="Couleur"></button><span>'+esc(v.name)+'<small>'+esc(v.when)+'</small></span><button class="sq" data-open="'+i+'">Ouvrir</button></div>').join(''):'<p class="note">Aucune version sauvée pour l\'instant.</p>'}
+function drawLib(){drawAuto();const pj=PACK&&PACK.projects||[];$('pkProj').innerHTML=pj.length?'<p class="note">Projets du pack « '+esc(PACK.name)+' »</p><div class="pills" style="flex-wrap:wrap">'+pj.map((x,i)=>'<button class="pill" data-pkp="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'';$('pName').value=P.name;drawPacks();$('libList').innerHTML=LIB.length?LIB.map((v,i)=>'<div class="it"><button class="pjc" data-col="'+i+'" style="background:'+pjCol(v.name,v.color)+'" aria-label="Couleur"></button><span>'+esc(v.name)+'<small>'+esc(v.when)+'</small></span><button class="sq" data-open="'+i+'">Ouvrir</button></div>').join(''):'<p class="note">Aucune version sauvée pour l\'instant.</p>'}
 $('tLib').onclick=()=>{drawLib();openSheet('shLib')};
 $('pName').oninput=e=>{P.name=e.target.value||'Sans titre';$('tName').textContent=P.name;save()};
 $('libSave').onclick=()=>{const d=new Date();LIB.unshift({color:P.color||(LIB.find(x=>x.name===P.name)||{}).color,name:P.name,when:d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),data:JSON.stringify(P)});LIB=LIB.slice(0,40);saveLib();drawLib();toast('Version sauvée')};
@@ -1076,6 +1077,20 @@ function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap
 $('ncsOut').onclick=async()=>{const b=await ncsBytes();if(await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs',b))toast('Projet exporté. Tu peux aussi l\'envoyer directement depuis l\'écran Machine.')};
 $('ncsIn').onclick=()=>$('ncsFile').click();
 $('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{let ab=await f.arrayBuffer();if(new Uint8Array(ab)[0]===0x50){const z=unzip(ab),inner=f.name.replace(/\.zip$/i,'');ab=await z.get(inner);if(!ab)throw new Error('Pas de projet .ncs dans ce fichier zip')}ncsOpen(new Uint8Array(ab),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
+
+/* Plusieurs packs gardés sur le téléphone : un toucher pour passer de l'un à l'autre */
+let PACKS=[];
+async function packsLoad(){PACKS=(await idbGet('packs'))||[];const old=await idbGet('pack');if(old&&!PACKS.length){const id='p'+Date.now().toString(36);await idbSet('pack:'+id,old);PACKS=[{id,name:'Pack',n:'',col:''}];await idbSet('packs',PACKS);await idbSet('packActive',id)}
+  const act=await idbGet('packActive'),it=PACKS.find(x=>x.id===act)||PACKS[0];if(!it){applyUser();return}const ab=await idbGet('pack:'+it.id);if(!ab){applyUser();return}
+  try{await loadPack(ab,false);it.name=PACK.name;applyUser();toast('Pack « '+PACK.name+' » chargé')}catch(e){applyUser()}if(openSh==='shLib')drawLib()}
+async function packAdd(ab){await loadPack(ab,false);const id='p'+Date.now().toString(36),dupe=PACKS.find(x=>x.name===PACK.name);if(dupe){await idbSet('pack:'+dupe.id,ab);await idbSet('packActive',dupe.id)}
+  else{await idbSet('pack:'+id,ab);PACKS.push({id,name:PACK.name,n:PACK.samples.filter(x=>x&&!x.empty).length+' sons · '+(PACK.projects||[]).length+' projets'});await idbSet('packs',PACKS);await idbSet('packActive',id)}applyUser()}
+async function packUse(id){const ab=await idbGet('pack:'+id);if(!ab){toast('Pack introuvable');return}toast('Chargement…');await loadPack(ab,false);await idbSet('packActive',id);applyUser();P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,true)});renderAll();drawLib();toast('Pack « '+PACK.name+' » actif')}
+async function packDel(id){PACKS=PACKS.filter(x=>x.id!==id);await idbSet('packs',PACKS);await idbSet('pack:'+id,null);drawLib()}
+function drawPacks(){const act=PACK&&PACKS.find(x=>x.name===PACK.name);$('packName').textContent=PACKS.length?'· '+PACKS.length+' sur le téléphone':'';
+  $('pkList').innerHTML=PACKS.map(x=>'<button data-pk2="'+x.id+'" class="'+(act&&act.id===x.id?'on':'')+'" style="--pc:'+pjCol(x.name)+'">'+esc(x.name)+'<small>'+(act&&act.id===x.id?'actif':(x.n||'toucher pour l\'utiliser'))+'</small></button>').join('')+'<button class="add" data-imp>+ Importer un pack</button>'}
+$('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');if(!b)return;const id=b.dataset.pk2,act=PACK&&PACKS.find(x=>x.name===PACK.name);
+  if(act&&act.id===id){popup(b,[{l:'Retirer du téléphone',dng:1,f:()=>packDel(id)}]);return}packUse(id)});
 /* Barre du bas */
 const PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',STOP='<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 function upBar(){$('bPlay').innerHTML=S.play?STOP:PLAY;$('bPlay').setAttribute('aria-label',S.play?'Stop':'Lecture');$('bRec').classList.toggle('on',U.rec);$('bUndo').classList.toggle('off',!H.length);$('bRedo').classList.toggle('off',!R.length)}
@@ -1398,7 +1413,7 @@ $('ctNew').onclick=()=>{if(!U.ctPacks){ctPacks();return}let id=-1;for(let k=1;k<
 $('ctRen').onclick=()=>{if(P.ctPack==null||!U.ctPacks){toast('Choisis d\'abord le pack');return}const old=(U.ctPacks[P.ctPack]||'').replace(/^\d+_/,''),n=(prompt('Nouveau nom du pack',old)||'').trim();if(!n||n===old)return;
   ctOp('Renommage du pack…',async port=>{await CTX.packName(port,P.ctPack,n);U.ctPacks=await CTX.packs(port);$('ctMsg').textContent='Pack renommé.'})};
 
-idbGet('pack').then(ab=>{if(ab)loadPack(ab,false).then(()=>{applyUser();toast('Pack « '+PACK.name+' » chargé')}).catch(()=>applyUser());else applyUser()});
+packsLoad();
 }
 </script>
 </body>
