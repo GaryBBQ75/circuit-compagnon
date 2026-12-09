@@ -156,6 +156,7 @@ main{flex:1;position:relative;overflow:hidden;overflow:clip}
 select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--p2);border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
 .note{font-size:13px;color:var(--mut);margin:10px 0 0}
 .tools{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;flex:none;scrollbar-width:none}
+.edPat{flex:none;margin:0 12px 8px;display:flex;flex-direction:column;gap:6px}.edPat .pr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.edPat .pr>span{min-width:58px;font-size:12.5px;color:var(--mut)}.edPat .sq{min-height:32px;padding:0 10px;font-size:12.5px}.edPat b{min-width:26px;text-align:center;font-weight:500}
 .ed{position:relative;flex:1;min-height:220px;margin:0 12px 6px}.lane{flex:none;margin:0 12px 12px}.lane .pills{padding:2px 0 6px}.lane .pill{height:32px;font-size:12.5px}.lnw{position:relative;height:84px}.lnw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:8px}
 .ed canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 /* Mixer */
@@ -241,7 +242,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.12 du 9 décembre</p>
+      <p class="note" id="ver">Version 1.13 du 9 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -267,6 +268,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
   <div class="sheet" id="shEd" style="height:94%">
     <div class="sh"><span></span><h2 id="edT">Clip</h2><button class="ok" data-close>OK</button></div>
     <div class="tools" id="edTools"></div>
+    <div class="edPat" id="edPat" hidden></div>
     <div class="ed"><canvas id="edc"></canvas></div>
     <div class="lane"><div class="pills" id="lnSel"></div><div class="lnw"><canvas id="lnc"></canvas></div></div>
   </div>
@@ -536,14 +538,22 @@ const stepMs=()=>60000/P.bpm/4;let gk=-1,nextT=0;const SQ=[];
 function nowStep(){const now=performance.now();for(let i=SQ.length-1;i>=0;i--)if(SQ[i][1]<=now)return SQ[i][0]+(now-SQ[i][1])/stepMs();return SQ.length?SQ[0][0]-1+0:0}
 function startPlay(){if(S.play)return;audioInit();S.play=true;gk=-1;SQ.length=0;nextT=performance.now()+30;if(S.scene)S.scene.t0=0;RT.forEach(r=>{r.t0=0;if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined}});if(S.out&&U.clock&&!U.follow)send([0xFA]);upBar();if(S.out&&!U.follow)ctStartHint()}
 function stopPlay(){S.play=false;const fromCT=U.follow||U.stopFromCT;U.follow=false;U.stopFromCT=false;if(S.out){if(U.clock&&!fromCT)send([0xFC]);[0,1].forEach(i=>send([0xB0|CH.s[i],123,0]))}upBar()}
+/* Réglages de pattern du CT : vitesse (8 valeurs, 3 = 1/16), début et fin, sens (avant, arrière, aller-retour, hasard) */
+const RATE_M=[1/3,1/2,2/3,1,4/3,2,8/3,4],RATE_N=['1/32T','1/32','1/16T','1/16','1/8T','1/8','1/4T','1/4'],DIR_N=['Avant','Arrière','Aller-retour','Hasard'];
+const clipEnd=c=>Math.min((c.len||16)-1,c.en==null?(c.len||16)-1:c.en),clipSpan=c=>Math.max(1,clipEnd(c)-(c.st||0)+1);
+function clipCycle(c){const n=clipSpan(c),steps=(c.dir===2&&n>1)?2*n-2:n;return Math.max(1,Math.round(steps*RATE_M[c.rate==null?3:c.rate]))}
+function clipIdx(c,j){const st=c.st||0,n=clipSpan(c),d=c.dir||0;if(j<0)return-1;
+  if(d===1)return st+n-1-(j%n);if(d===2){if(n<2)return st;const p=2*n-2,q=j%p;return st+(q<n?q:p-q)}if(d===3)return st+Math.floor(Math.random()*n);return st+(j%n)}
 function onStep(k,t){const lq=P.lq||16;
   const sq=P.seq;if(S.scene&&sq&&S.sceneQ==null&&k-S.scene.t0>=S.scene.len&&S.scene.i>=sq[0]&&S.scene.i<=sq[1]){let nx=S.scene.i;for(let n=0;n<16;n++){nx=nx+1>sq[1]?sq[0]:nx+1;if(SCN()[nx])break}applyScene(nx,k)}
   if(k%lq===0){RT.forEach(r=>{if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined;r.t0=k}});if(S.sceneQ!=null){const i=S.sceneQ;S.sceneQ=null;applyScene(i,k)}}
   P.tracks.forEach((T,ti)=>{const r=RT[ti];if(r.play<0)return;let c=T.clips[r.play];if(!c){r.play=-1;return}
-    if(k-r.t0>=c.len){const ch=T.chain;if(ch&&r.play>=ch[0]&&r.play<=ch[1]){let nx=r.play+1;if(nx>ch[1])nx=ch[0];if(T.clips[nx])r.play=nx}r.t0=k;c=T.clips[r.play]}
-    const pos=(k-r.t0)%c.len;
-    for(const n of c.notes)if(n.s===pos&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;trig(ti,n.n,n.v,t+(n.m||0)*stepMs()/6,n.l,U.mode==='ct'&&!U.burn,n.smp)}
-    for(const key in c.auto){const a=c.auto[key];if(a&&a[pos]!=null&&!(U.drag&&U.drag.ti===ti&&U.drag.key===key))setParam(ti,key,a[pos],t,true)}});
+    const cyc=clipCycle(c);if(k-r.t0>=cyc){const ch=T.chain;if(ch&&r.play>=ch[0]&&r.play<=ch[1]){let nx=r.play+1;if(nx>ch[1])nx=ch[0];if(T.clips[nx])r.play=nx}r.t0=k;c=T.clips[r.play]}
+    const mult=RATE_M[c.rate==null?3:c.rate],rel=k-r.t0,D=mult*stepMs();
+    for(let j=Math.ceil(rel/mult-1e-9);j*mult<rel+1-1e-9;j++){const idx=clipIdx(c,j);if(idx<0)continue;const tj=t+(j*mult-rel)*stepMs();
+      for(const n of c.notes)if(n.s===idx&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;const out=U.mode==='ct'&&!U.burn;
+        if(T.k==='d'&&n.r){for(let b=0;b<6;b++)if(n.r>>b&1)trig(ti,n.n,n.v,tj+b*D/6,Math.max(.15,mult/6),out,n.smp)}else trig(ti,n.n,n.v,tj+(n.m||0)*D/6,(n.l||1)*mult,out,n.smp)}
+      for(const key in c.auto){const a=c.auto[key];if(a&&a[idx]!=null&&!(U.drag&&U.drag.ti===ti&&U.drag.key===key))setParam(ti,key,a[idx],tj,true)}}});
   if(S.out&&U.clock&&!U.follow)for(let j=0;j<6;j++)send([0xF8],t+j*stepMs()/6)}
 setInterval(()=>{const now=performance.now();
   if(S.play){if(nextT<now-200)nextT=now;while(nextT<now+35){gk++;onStep(gk,nextT);SQ.push([gk,nextT]);if(SQ.length>12)SQ.shift();nextT+=stepMs()}}
@@ -804,10 +814,10 @@ $('pads').addEventListener('pointerup',padUp);$('pads').addEventListener('pointe
 const edc=$('edc');let ed=null;
 function edRows(){const sc=P.inKey?SCALES[P.sc]:[0,1,2,3,4,5,6,7,8,9,10,11],r=[];for(let o=0;o<2;o++)sc.forEach(d=>r.push(12*(U.oct+1+o)+P.root+d));r.push(12*(U.oct+3)+P.root);return r}
 function openEditor(){const T=P.tracks[U.tr],{c,row}=curClip();if(!c)return;if(T.k==='d'&&PACK&&!openEditor.tip){openEditor.tip=1;setTimeout(()=>toast('Maintiens un pas pour lui donner un autre sample'),400)}$('edT').textContent=T.n+' · clip '+(row+1);document.documentElement.style.setProperty('--acc',T.c);
-  const tl=[['Envoyer le morceau au CT','song'],['Graver ce clip','burn'],['16 pas','len16'],['32 pas','len32']].concat(T.k==='s'?[['Plus bas','dn'],['Plus haut','up'],['Variation','var'],['Idée au hasard','rnd']]:[['Variation','var'],['Idée au hasard','rnd']]).concat([['Doubler','dbl'],['Gomme','era'],['Effacer les notes','clr'],['Effacer l\'automation','clra'],['Actions du clip…','menu']]);
-  $('edTools').innerHTML=tl.map(([n,a])=>'<button class="sq'+((a==='len16'&&c.len===16)||(a==='len32'&&c.len===32)||(a==='era'&&U.edEraser)?' on':'')+'" data-a="'+a+'">'+n+'</button>').join('');drawLnSel();openSheet('shEd')}
+  const tl=[['Envoyer le morceau au CT','song'],['Graver ce clip','burn'],['16 pas','len16'],['32 pas','len32'],['Lecture','pat']].concat(T.k==='s'?[['Plus bas','dn'],['Plus haut','up'],['Variation','var'],['Idée au hasard','rnd']]:[['Variation','var'],['Idée au hasard','rnd']]).concat([['Doubler','dbl'],['Gomme','era'],['Effacer les notes','clr'],['Effacer l\'automation','clra'],['Actions du clip…','menu']]);
+  $('edTools').innerHTML=tl.map(([n,a])=>'<button class="sq'+((a==='len16'&&c.len===16)||(a==='len32'&&c.len===32)||(a==='era'&&U.edEraser)||(a==='pat'&&U.edPat)?' on':'')+'" data-a="'+a+'">'+n+'</button>').join('');drawLnSel();drawPat();openSheet('shEd')}
 function degMove(n,k){if(!P.inKey)return n+k;const all=[];for(let o=0;o<11;o++)SCALES[P.sc].forEach(d=>all.push(12*o+P.root+d));let i=all.indexOf(n);if(i<0)i=all.findIndex(m=>m>n);return all[clamp(i+k,0,all.length-1)]}
-$('edTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=P.tracks[U.tr],{c}=curClip();if(!c)return;if(a==='era'){U.edEraser=!U.edEraser;openEditor();return}if(a==='menu'){RT[U.tr].sel=curClip().row;openClipMenu(b);return}if(a==='burn'){burnClip(b);return}if(a==='song'){songToCT(b);return}snap();
+$('edTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=P.tracks[U.tr],{c}=curClip();if(!c)return;if(a==='era'){U.edEraser=!U.edEraser;openEditor();return}if(a==='menu'){RT[U.tr].sel=curClip().row;openClipMenu(b);return}if(a==='burn'){burnClip(b);return}if(a==='pat'){U.edPat=!U.edPat;openEditor();return}if(a==='song'){songToCT(b);return}snap();
   if(a==='len16'||a==='len32'){const l=a==='len16'?16:32;c.notes=c.notes.filter(n=>n.s<l);c.notes.forEach(n=>n.l=Math.min(n.l,l-n.s));for(const k in c.auto){const x=c.auto[k];c.auto[k]=x.slice(0,l).concat(new Array(Math.max(0,l-x.length)).fill(null))}c.len=l}
   else if(a==='dn'||a==='up')c.notes.forEach(n=>n.n=clamp(degMove(n.n,a==='up'?1:-1),0,127));
   else if(a==='var'){if(T.k==='s')c.notes.forEach(n=>{const r=Math.random();if(r<.25)n.n=degMove(n.n,Math.random()<.5?-1:1);else if(r<.35)n.n=degMove(n.n,Math.random()<.5?-2:2);else if(r<.5)n.v=clamp(n.v+(Math.random()*60-30|0),30,127)});
@@ -822,6 +832,7 @@ function drawEd(){const g=edGeom(),x=edc.getContext('2d'),{T,c}=g;x.fillStyle='#
   if(T.k==='s'){g.rows.forEach((n,r)=>{const y=g.h-(r+1)*g.rh;x.fillStyle=isRoot(n)?'#232329':r%2?'#121215':'#17171b';x.fillRect(g.lw,y,g.w-g.lw,g.rh-1);x.fillStyle=isRoot(n)?'#eee':'#8e8e94';x.font=Math.min(12*g.d,g.rh*.55)+'px Rubik,sans-serif';x.textBaseline='middle';x.textAlign='left';x.fillText(NN[n%12]+(Math.floor(n/12)-1),5*g.d,y+g.rh/2)})}
   else{for(let s=0;s<c.len;s++){x.fillStyle=s%4?'#141417':'#1c1c21';x.fillRect(s*g.cw+1,0,g.cw-2,g.h)}}
   for(let s=0;s<=c.len;s++){x.fillStyle=s%4?'#202025':'#34343b';x.fillRect(g.lw+s*g.cw,0,s%4?1:2,g.h)}
+  {const a=c.st||0,b=clipEnd(c);x.fillStyle='#000000a8';if(a>0)x.fillRect(g.lw,0,a*g.cw,g.h);if(b<c.len-1)x.fillRect(g.lw+(b+1)*g.cw,0,(c.len-1-b)*g.cw,g.h)}
   const R0=RT[U.tr];if(S.play&&R0.play===curClip().row){const p=posOf(U.tr,c,nowStep());x.fillStyle='#ffffff18';x.fillRect(g.lw+Math.floor(p)*g.cw,0,g.cw,g.h)}
   c.notes.forEach(n=>{const age=n.born?(now-n.born)/350:1,k=age<1?1-Math.pow(1-age,3):1;x.globalAlpha=(.45+.55*n.v/127)*Math.max(.2,k);x.fillStyle=age<1?'#fff':(T.k==='d'&&n.smp!=null?'#c9a3ff':T.c);
     if(T.k==='s'){const r=g.rows.indexOf(n.n);if(r<0){x.globalAlpha=1;return}const y=g.h-(r+1)*g.rh;rr(x,g.lw+n.s*g.cw+2,y+2,(n.l*g.cw-4)*k,g.rh-4,Math.min(6*g.d,g.rh/3))}
@@ -831,19 +842,20 @@ function edHit(e){const g=edGeom(),r=edc.getBoundingClientRect(),px=(e.clientX-r
   if(g.T.k==='s')return{g,s,n:g.rows[clamp(Math.floor((g.h-py)/g.rh),0,g.rows.length-1)],out:px<g.lw};return{g,s,v:clamp(Math.round((1-(py-6*g.d)/(g.h-16*g.d))*127),10,127)}}
 
 /* Réglage par pas, comme sur le CT : vélocité, probabilité (8 crans) et micro-décalage (6 crans par pas) */
-const LN=[['v','Vélocité'],['p','Probabilité'],['m','Décalage']];U.ln=U.ln||'v';const lnc=$('lnc');
-function drawLnSel(){$('lnSel').innerHTML=LN.map(([k,n])=>'<button class="pill'+(U.ln===k?' on':'')+'" data-ln="'+k+'">'+n+'</button>').join('')}
+const LN_S=[['v','Vélocité'],['g','Durée'],['p','Probabilité'],['m','Décalage']],LN_D=[['v','Vélocité'],['r','Roulement'],['p','Probabilité'],['m','Décalage']],RMASK=[0,1,9,21,27,31,63],popc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+const curLN=()=>{const T=P.tracks[U.tr];return T&&T.k==='d'?LN_D:LN_S};U.ln=U.ln||'v';const lnc=$('lnc');
+function drawLnSel(){const L=curLN();if(!L.some(x=>x[0]===U.ln))U.ln='v';$('lnSel').innerHTML=L.map(([k,n])=>'<button class="pill'+(U.ln===k?' on':'')+'" data-ln="'+k+'">'+n+'</button>').join('')}
 $('lnSel').onclick=e=>{const b=e.target.closest('[data-ln]');if(!b)return;U.ln=b.dataset.ln;drawLnSel()};
-const lnVal=(n,k)=>k==='v'?n.v/127:k==='p'?(n.p==null?1:n.p):(n.m||0)/5;
+const lnVal=(n,k)=>k==='v'?n.v/127:k==='p'?(n.p==null?1:n.p):k==='g'?Math.min(16,n.l||1)/16:k==='r'?popc(n.r||1)/6:(n.m||0)/5;
 function drawLane(){const r=lnc.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(!w)return;if(lnc.width!==w||lnc.height!==h){lnc.width=w;lnc.height=h}
   const x=lnc.getContext('2d'),T=P.tracks[U.tr],{c}=curClip();x.fillStyle='#0c0c0e';x.fillRect(0,0,w,h);if(!c)return;const lw=T.k==='s'?42*d:0,cw=(w-lw)/c.len,k=U.ln;
-  x.fillStyle='#8e8e94';x.font=10*d+'px Rubik,sans-serif';x.textBaseline='middle';if(lw)x.fillText(k==='v'?'Vél.':k==='p'?'Prob.':'Déc.',4*d,h/2);
+  x.fillStyle='#8e8e94';x.font=10*d+'px Rubik,sans-serif';x.textBaseline='middle';if(lw)x.fillText({v:'Vél.',p:'Prob.',g:'Durée',r:'Roul.',m:'Déc.'}[k],4*d,h/2);
   for(let st=0;st<c.len;st++){const ns=c.notes.filter(n=>n.s===st),X=lw+st*cw;x.fillStyle=st%4?'#141417':'#1c1c21';x.fillRect(X+1,0,cw-2,h);if(!ns.length)continue;const v=Math.max(...ns.map(n=>lnVal(n,k)));x.fillStyle=T.c;
     if(k==='m'){const mx=X+cw*(.1+.8*v);x.fillRect(mx-2*d,6*d,4*d,h-12*d);x.globalAlpha=.3;x.fillRect(X+cw*.1,h/2-1*d,cw*.8,2*d);x.globalAlpha=1}
-    else{const bh=Math.max(3*d,v*(h-8*d));x.fillRect(X+cw*.18,h-bh-4*d,cw*.64,bh);if(k==='p'&&v<1){x.fillStyle='#fff';x.font='600 '+9*d+'px Rubik,sans-serif';x.textAlign='center';x.fillText(Math.round(v*100),X+cw/2,8*d);x.textAlign='left'}}}}
+    else{const bh=Math.max(3*d,v*(h-8*d));x.fillRect(X+cw*.18,h-bh-4*d,cw*.64,bh);if((k==='g'||k==='r')&&cw>12*d){x.fillStyle='#fff';x.font='600 '+9*d+'px Rubik,sans-serif';x.textAlign='center';x.fillText(k==='g'?Math.max(...ns.map(n=>n.l||1)):Math.max(...ns.map(n=>popc(n.r||1))),X+cw/2,8*d);x.textAlign='left'}if(k==='p'&&v<1){x.fillStyle='#fff';x.font='600 '+9*d+'px Rubik,sans-serif';x.textAlign='center';x.fillText(Math.round(v*100),X+cw/2,8*d);x.textAlign='left'}}}}
 let lnD=null;function lnSet(e){const r=lnc.getBoundingClientRect(),T=P.tracks[U.tr],{c}=curClip();if(!c)return;const lw=(T.k==='s'?42:0),st=clamp(Math.floor((e.clientX-r.left-lw)/((r.width-lw)/c.len)),0,c.len-1),y=clamp(1-(e.clientY-r.top)/r.height,0,1);
   const ns=c.notes.filter(n=>n.s===st);if(!ns.length)return;let lab='';
-  ns.forEach(n=>{if(U.ln==='v'){n.v=Math.round(10+y*117);lab='Vélocité '+n.v}else if(U.ln==='p'){n.p=Math.max(1,Math.round(y*8))/8;if(n.p>=1)delete n.p;lab='Probabilité '+Math.round((n.p==null?1:n.p)*100)+' %'}else{n.m=Math.round(y*5);if(!n.m)delete n.m;lab='Décalage '+(n.m||0)+'/6 de pas'}});if(lab!==lnD.lab){lnD.lab=lab;toast(lab)}}
+  ns.forEach(n=>{if(U.ln==='g'){n.l=Math.max(1,Math.round(y*16));lab='Durée '+n.l+' pas'}else if(U.ln==='r'){const h=Math.max(1,Math.round(y*6));if(h>1){n.r=RMASK[h];delete n.m}else delete n.r;lab=h>1?'Roulement '+h+' coups':'Un seul coup'}else if(U.ln==='v'){n.v=Math.round(10+y*117);lab='Vélocité '+n.v}else if(U.ln==='p'){n.p=Math.max(1,Math.round(y*8))/8;if(n.p>=1)delete n.p;lab='Probabilité '+Math.round((n.p==null?1:n.p)*100)+' %'}else{n.m=Math.round(y*5);if(!n.m)delete n.m;lab='Décalage '+(n.m||0)+'/6 de pas'}});if(lab!==lnD.lab){lnD.lab=lab;toast(lab)}}
 lnc.addEventListener('pointerdown',e=>{lnc.setPointerCapture(e.pointerId);snap();lnD={};lnSet(e)});lnc.addEventListener('pointermove',e=>{if(lnD)lnSet(e)});
 const lnUp=()=>{if(!lnD)return;lnD=null;save();renderSession()};lnc.addEventListener('pointerup',lnUp);lnc.addEventListener('pointercancel',lnUp);
 let ed2=null,flipT=0;
@@ -1047,7 +1059,7 @@ const NCS=(()=>{
   const blk=ti=>ti<2?ti*8:16+(ti-2)*8;                       // piste de l'app -> premier pattern du CT
   const ctTrack=ti=>ti<2?ti:ti+2;                              // ordre des scènes : S1, S2, M1, M2, D1 à D4
   const autoBase=k=>SO[k]+40,autoLen=k=>(k<63?stepStart(k+1):TAIL)-autoBase(k);
-  const normClip=c=>c?JSON.stringify({len:c.len||16,notes:c.notes.map(n=>[n.s,n.n||0,n.l||1,n.v||96,n.p==null?1:n.p,n.m||0,n.smp==null?-1:n.smp]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]),auto:Object.keys(c.auto||{}).sort().filter(k=>c.auto[k]&&c.auto[k].some(v=>v!=null)).map(k=>[k,c.auto[k]])}):'';
+  const normClip=c=>c?JSON.stringify({len:c.len||16,cs:[c.st||0,c.en==null?-1:c.en,c.rate==null?3:c.rate,c.dir||0],notes:c.notes.map(n=>[n.s,n.n||0,n.l||1,n.v||96,n.p==null?1:n.p,n.m||0,n.smp==null?-1:n.smp,n.r||0]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]),auto:Object.keys(c.auto||{}).sort().filter(k=>c.auto[k]&&c.auto[k].some(v=>v!=null)).map(k=>[k,c.auto[k]])}):'';
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function clearBlock(b,k){const st=stepStart(k);if(isDrum(k)){b.fill(0,st+16,st+48);b.fill(7,st+48,st+80);b.fill(255,st+80,st+112);b.fill(0,st+112,st+144)}
     else for(let i=0;i<32;i++){const o=st+i*28;b.fill(0,o,o+28);b[o+1]=7;for(let n=0;n<6;n++)b[o+7+n*4]=96}b.fill(255,autoBase(k),autoBase(k)+autoLen(k))}
@@ -1058,10 +1070,10 @@ const NCS=(()=>{
     if(ch(P.color,R&&R.color)){const ci=COL.map(hex).indexOf(P.color);dv.setUint32(12,ci>=0?ci:11,true)}
     if(ch(P.bpm,R&&R.bpm))b[0x34]=Math.max(40,Math.min(240,Math.round(P.bpm||120)));
     P.tracks.forEach((T,ti)=>{for(let r=0;r<8;r++){const c=T.clips[r],k=blk(ti)+r;if(R&&normClip(c)===normClip(R.tracks[ti].clips[r]))continue;if(R)clearBlock(b,k);if(!c)continue;
-      const S=SO[k],st=stepStart(k);b[S]=Math.min(31,(c.len||16)-1);
+      const S=SO[k],st=stepStart(k);b[S]=Math.min(31,clipEnd(c));b[S+1]=Math.min(b[S],c.st||0);b[S+2]=c.rate==null?3:c.rate;b[S+3]=c.dir||0;
       if(T.k==='s'){for(let s=0;s<Math.min(32,c.len);s++){const ns=c.notes.filter(n=>n.s===s).slice(0,6);if(!ns.length)continue;const o=st+s*28;let mask=0,pr=1;
           ns.forEach((n,j)=>{mask|=1<<j;pr=Math.min(pr,n.p==null?1:n.p);b.set([Math.min(127,n.n+12),Math.min(96,Math.max(1,Math.round(n.l||1))*6),n.m||0,n.v||96],o+4+j*4)});b[o]=mask;b[o+1]=Math.max(0,Math.round(pr*8)-1)}}
-      else{for(let s=0;s<Math.min(32,c.len);s++){const n=c.notes.find(x=>x.s===s);if(!n)continue;b[st+16+s]=n.v||96;b[st+48+s]=n.p==null?7:Math.max(0,Math.round(n.p*8)-1);b[st+80+s]=n.smp!=null?n.smp:255;b[st+112+s]=1<<(n.m||0)}}
+      else{for(let s=0;s<Math.min(32,c.len);s++){const n=c.notes.find(x=>x.s===s);if(!n)continue;b[st+16+s]=n.v||96;b[st+48+s]=n.p==null?7:Math.max(0,Math.round(n.p*8)-1);b[st+80+s]=n.smp!=null?n.smp:255;b[st+112+s]=n.r||1<<(n.m||0)}}
       const keys=T.k==='s'?SAUTO:DAUTO,A=autoBase(k),L=autoLen(k),pps=Math.floor(192/(c.len||16));
       keys.forEach((key,slot)=>{const a=c.auto&&c.auto[key];if(!a)return;for(let s=0;s<c.len;s++){const v=a[s];if(v==null)continue;for(let j=0;j<pps;j++){const o=slot*192+s*pps+j;if(o<L)b[A+o]=Math.max(0,Math.min(127,Math.round(v)))}}})}});
     const scs=x=>(x||[]).map(s=>s&&s.clips);if(ch(scs(P.scenes),R&&scs(R.scenes))){for(let i=0;i<16;i++){const o=0x38+i*40,x=(P.scenes||[])[i];b[o]=x?1:0;b.fill(0,o+8,o+40);if(x)x.clips.forEach((r,ti)=>{if(r>=0){const e=o+8+ctTrack(ti)*4;b[e]=r;b[e+1]=r}})}}
@@ -1082,11 +1094,11 @@ const NCS=(()=>{
   function read(b,base){if(b.length!==SIZE||String.fromCharCode(...b.subarray(0,4))!=='USER')throw new Error('ce n\'est pas un projet de Circuit Tracks');
     const P=base,dv=new DataView(b.buffer,b.byteOffset);P.name=String.fromCharCode(...b.subarray(16,48)).trim()||'Projet du CT';const ci=dv.getUint32(12,true);P.color=COL[ci]?hex(COL[ci]):null;P.bpm=b[0x34];
     P.root=b[TAIL+16]%12;P.sc=SCL[b[TAIL+17]]||'Mineure';
-    P.tracks.forEach((T,ti)=>{for(let r=0;r<8;r++){const k=blk(ti)+r,S=SO[k],st=stepStart(k),len=b[S]>=16?32:16,notes=[],auto={};
+    P.tracks.forEach((T,ti)=>{for(let r=0;r<8;r++){const k=blk(ti)+r,S=SO[k],st=stepStart(k),len=b[S]>=16?32:16,notes=[],auto={},cs={};if(b[S]!==len-1)cs.en=b[S];if(b[S+1]&&b[S+1]<=b[S])cs.st=b[S+1];if(b[S+2]!==3&&b[S+2]<8)cs.rate=b[S+2];if(b[S+3]&&b[S+3]<4)cs.dir=b[S+3];
       if(T.k==='s'){for(let s=0;s<32;s++){const o=st+s*28,mask=b[o];if(!mask)continue;for(let j=0;j<6;j++)if(mask&(1<<j)){const q=o+4+j*4,n={s,n:Math.max(0,b[q]-12),l:Math.max(1,Math.round((b[q+1]&127)/6)),v:b[q+3]||96};if(b[q+2])n.m=b[q+2];if(b[o+1]<7)n.p=(b[o+1]+1)/8;if(s<len)notes.push(n)}}}
-      else{for(let s=0;s<len;s++){const rh=b[st+112+s];if(!rh)continue;const n={s,n:0,l:1,v:b[st+16+s]||96},m=Math.log2(rh&-rh);if(m)n.m=m;if(b[st+48+s]<7)n.p=(b[st+48+s]+1)/8;if(b[st+80+s]!==255)n.smp=b[st+80+s];notes.push(n)}}
+      else{for(let s=0;s<len;s++){const rh=b[st+112+s];if(!rh)continue;const n={s,n:0,l:1,v:b[st+16+s]||96},m=Math.log2(rh&-rh);if(rh&(rh-1))n.r=rh;else if(m)n.m=m;if(b[st+48+s]<7)n.p=(b[st+48+s]+1)/8;if(b[st+80+s]!==255)n.smp=b[st+80+s];notes.push(n)}}
       const keys=T.k==='s'?SAUTO:DAUTO,A=autoBase(k),L=autoLen(k),pps=Math.floor(192/len);keys.forEach((key,slot)=>{let a=null;for(let s=0;s<len;s++){const o=slot*192+s*pps;if(o>=L)break;const v=b[A+o];if(v!==255){a=a||new Array(len).fill(null);a[s]=v}}if(a)auto[key]=a});
-      T.clips[r]=notes.length||Object.keys(auto).length?{len,notes,auto}:null}
+      T.clips[r]=notes.length||Object.keys(auto).length?Object.assign({len,notes,auto},cs):null}
       const e=0x38+652+ctTrack(ti)*4;T.chain=b[e+1]>b[e]?[b[e],b[e+1]]:null});
     P.scenes=Array.from({length:16},(_,i)=>{const o=0x38+i*40;if(!b[o])return null;return{clips:P.tracks.map((T,ti)=>{const e=o+8+ctTrack(ti)*4,r=b[e];return T.clips[r]?r:-1}),mutes:P.tracks.map(()=>false)}});
     P.seq=b[0x38+649]>b[0x38+648]?[b[0x38+648],b[0x38+649]]:null;
@@ -1136,6 +1148,14 @@ async function songGo(){if(U.xchg)return;const d=await ncsBytes(),port=ctPort(),
       await mPut(port,'j',slot,d,P.name);ok=true})}
   catch(e){toast('Envoi impossible : '+e.message)}finally{sxBusy(false)}
   if(ok){P.ctSlot=slot;save();U.ctOcc=null;setTimeout(()=>{send([0xCF,slot]);toast('« '+P.name+' » est sur le CT, projet '+(slot+1)+', et ouvert')},500)}}
+function drawPat(){const el=$('edPat'),{c}=curClip();el.hidden=!U.edPat||!c;if(el.hidden)return;const st=c.st||0,en=clipEnd(c),rt=c.rate==null?3:c.rate,dr=c.dir||0;
+  el.innerHTML='<div class="pr"><span>Début</span><button class="sq" data-pa="st-">−</button><b>'+(st+1)+'</b><button class="sq" data-pa="st+">+</button><span style="min-width:0;margin-left:10px">Fin</span><button class="sq" data-pa="en-">−</button><b>'+(en+1)+'</b><button class="sq" data-pa="en+">+</button></div>'+
+  '<div class="pr"><span>Vitesse</span>'+[7,6,5,4,3,2,1,0].map(v=>'<button class="sq'+(v===rt?' on':'')+'" data-pa="rate:'+v+'">'+RATE_N[v]+'</button>').join('')+'</div>'+
+  '<div class="pr"><span>Sens</span>'+DIR_N.map((n,i)=>'<button class="sq'+(i===dr?' on':'')+'" data-pa="dir:'+i+'">'+n+'</button>').join('')+'</div>'}
+$('edPat').onclick=e=>{const b=e.target.closest('[data-pa]');if(!b)return;const {c}=curClip();if(!c)return;snap();const a=b.dataset.pa,en=clipEnd(c),st=c.st||0;
+  if(a==='st-')c.st=Math.max(0,st-1);else if(a==='st+')c.st=Math.min(en,st+1);else if(a==='en-')c.en=Math.max(st,en-1);else if(a==='en+')c.en=Math.min(c.len-1,en+1);
+  else if(a.startsWith('rate:'))c.rate=+a.slice(5);else if(a.startsWith('dir:'))c.dir=+a.slice(4);
+  if(!c.st)delete c.st;if(c.en===c.len-1)delete c.en;if(c.rate===3)delete c.rate;if(!c.dir)delete c.dir;save();drawPat();drawEd();renderSession()};
 function burnClip(el){if(!S.out){toast('Branche le CT en USB, l\'app le détecte toute seule');return}const ti=U.tr,{c,row}=curClip();if(!c||!c.notes.length){toast('Ce clip est vide');return}
   popup(el,[{l:'Rec est allumé sur le CT : grave',f:()=>burnGo(ti,row)},{l:'Annuler',f:()=>{}}]);toast('Sur le CT : piste '+P.tracks[ti].n+', Rec allumé. Le CT doit suivre l\'horloge (Shift + Save, pad 31 allumé)')}
 function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r.play),clk=U.clock,len=P.tracks[ti].clips[row].len;
