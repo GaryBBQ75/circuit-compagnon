@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:50px;flex:none}
-.mdc{height:30px;padding:0 10px;border-radius:15px;background:var(--p2);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}.mdc b{color:var(--ink)}#vSes .top{grid-template-columns:52px 1fr auto 52px}
+.mdc{height:30px;padding:0 10px;border-radius:15px;background:var(--p2);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}.mdc b{color:var(--ink)}.mdc{display:flex;align-items:center;gap:6px;color:var(--ink)}.mdc i{width:8px;height:8px;border-radius:50%;flex:none}#vSes .top{grid-template-columns:52px 1fr auto 52px}
 .top h1{margin:0;text-align:center;font-size:17px;font-weight:500;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{min-width:44px;height:48px;display:grid;place-items:center;position:relative}.ib.ctc::after{content:'';position:absolute;top:11px;right:9px;width:7px;height:7px;border-radius:50%;background:#4dd88a}
 main{flex:1;position:relative;overflow:hidden;overflow:clip}
@@ -179,7 +179,7 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
 .pop button:active{background:#3c3c42}.pop button.dng{color:#ff7a7a}
 .pop::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#2c2c31}
 .pop.below::after{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid #2c2c31}
-.toast{position:absolute;left:50%;top:6px;transform:translate(-50%,-8px);background:#2f2f33;color:#fff;font-size:13px;font-weight:500;padding:6px 12px;border-radius:8px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast{position:absolute;left:50%;top:6px;transform:translate(-50%,-8px);background:#2f2f33;color:#fff;font-size:13px;font-weight:500;padding:6px 12px;border-radius:8px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;white-space:normal;width:max-content;max-width:calc(100% - 24px);text-align:center;line-height:1.35}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .lib .it{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--ln)}
 .lib .it span{flex:1;font-size:14px}
@@ -238,11 +238,11 @@ select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:
       <div class="rowi"><span>Longueur des nouveaux clips</span><button class="sq" data-len="16">16 pas</button><button class="sq" data-len="32">32 pas</button></div>
       <div class="rowi"><span id="ctState">Circuit Tracks non connecté</span><button class="sq" id="ctCon">Connecter</button></div>
       <div id="ports" hidden><p class="note">Vers le CT</p><select id="outSel"></select><p class="note">Depuis le CT</p><select id="inSel"></select></div>
-      <p class="note">Qui joue ?</p><div class="pills" id="modeSel"><button class="pill" data-mode="app">L'app joue</button><button class="pill" data-mode="ct">Le CT joue</button></div><p class="note" id="modeTxt"></p>
+      <p class="note">Qui joue ?</p><div class="pills" id="modeSel"><button class="pill" data-mode="auto">Automatique</button><button class="pill" data-mode="app">L'app joue</button><button class="pill" data-mode="ct">Le CT joue</button></div><p class="note" id="modeTxt"></p>
       <div class="rowi"><span>Envoyer l'horloge au CT</span><button class="tg on" id="tgClk" aria-label="Envoyer l'horloge"></button></div>
       <div class="rowi"><span>Son de démo du téléphone</span><button class="tg on" id="tgSnd" aria-label="Son de démo"></button></div>
       <p class="note">Branché, l'app joue ses clips sur le CT et le pilote. Pour graver un clip dans le CT : arme l'enregistrement sur le CT, puis lance la lecture ici, l'horloge démarre le CT en même temps. Web MIDI marche dans Chrome sur Android et sur ordi. Numéros MIDI d'après le guide du programmeur Novation (v3).</p>
-      <p class="note" id="ver">Version 1.13 du 9 décembre</p>
+      <p class="note" id="ver">Version 1.14 du 9 décembre</p>
       <p class="note" style="margin-top:18px">Réglages de la machine</p><div class="ctl" id="ctCfg"></div>
       <div class="rowi"><span>Écouter ce que le CT envoie</span><button class="tg" id="tgSniff" aria-label="Écouter le CT"></button></div><pre class="sniff" id="sniff" hidden></pre>
     </div>
@@ -388,9 +388,9 @@ const S={play:false,out:null,inp:null,acc:null};
 
 /* Annuler, sauvegarde */
 let H=[],R=[],saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ctc2-cur',JSON.stringify(P))}catch(e){}},400)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ctc2-cur',JSON.stringify(P))}catch(e){}if(typeof updSync==='function')updSync()},400)}
 function snap(){H.push(JSON.stringify(P));if(H.length>60)H.shift();R=[];save();upBar()}
-function restore(js){const keepName=P.name;P=JSON.parse(js);P.tracks.forEach((T,i)=>{const r=RT[i];if(r.play>=0&&!T.clips[r.play])r.play=-1});allParams();renderAll();save()}
+function restore(js){const keepName=P.name,ks=[P.ctSlot,P.syH,P.syC];P=JSON.parse(js);if(P.ctSlot!=null&&P.ctSlot===ks[0]){P.syH=ks[1];P.syC=ks[2]}P.tracks.forEach((T,i)=>{const r=RT[i];if(r.play>=0&&!T.clips[r.play])r.play=-1});allParams();renderAll();save()}
 $('bUndo').onclick=()=>{if(!H.length)return toast('Rien à annuler');R.push(JSON.stringify(P));restore(H.pop());toast('Annulé')};
 $('bRedo').onclick=()=>{if(!R.length)return;H.push(JSON.stringify(P));restore(R.pop());toast('Rétabli')};
 
@@ -536,7 +536,7 @@ function trig(ti,note,vel,time,lenSteps,noOut,smp){if(!audible(ti))return;time=t
 /* Transport */
 const stepMs=()=>60000/P.bpm/4;let gk=-1,nextT=0;const SQ=[];
 function nowStep(){const now=performance.now();for(let i=SQ.length-1;i>=0;i--)if(SQ[i][1]<=now)return SQ[i][0]+(now-SQ[i][1])/stepMs();return SQ.length?SQ[0][0]-1+0:0}
-function startPlay(){if(S.play)return;audioInit();S.play=true;gk=-1;SQ.length=0;nextT=performance.now()+30;if(S.scene)S.scene.t0=0;RT.forEach(r=>{r.t0=0;if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined}});if(S.out&&U.clock&&!U.follow)send([0xFA]);upBar();if(S.out&&!U.follow)ctStartHint()}
+function startPlay(){if(S.play)return;audioInit();S.play=true;gk=-1;SQ.length=0;nextT=performance.now()+30;if(S.scene)S.scene.t0=0;RT.forEach(r=>{r.t0=0;if(r.q!==undefined){r.play=r.q===null?-1:r.q;r.q=undefined}});if(S.out&&U.clock&&!U.follow&&!autoHold())send([0xFA]);upBar();if(S.out&&!U.follow&&!autoHold())ctStartHint()}
 function stopPlay(){S.play=false;const fromCT=U.follow||U.stopFromCT;U.follow=false;U.stopFromCT=false;if(S.out){if(U.clock&&!fromCT)send([0xFC]);[0,1].forEach(i=>send([0xB0|CH.s[i],123,0]))}upBar()}
 /* Réglages de pattern du CT : vitesse (8 valeurs, 3 = 1/16), début et fin, sens (avant, arrière, aller-retour, hasard) */
 const RATE_M=[1/3,1/2,2/3,1,4/3,2,8/3,4],RATE_N=['1/32T','1/32','1/16T','1/16','1/8T','1/8','1/4T','1/4'],DIR_N=['Avant','Arrière','Aller-retour','Hasard'];
@@ -551,10 +551,10 @@ function onStep(k,t){const lq=P.lq||16;
     const cyc=clipCycle(c);if(k-r.t0>=cyc){const ch=T.chain;if(ch&&r.play>=ch[0]&&r.play<=ch[1]){let nx=r.play+1;if(nx>ch[1])nx=ch[0];if(T.clips[nx])r.play=nx}r.t0=k;c=T.clips[r.play]}
     const mult=RATE_M[c.rate==null?3:c.rate],rel=k-r.t0,D=mult*stepMs();
     for(let j=Math.ceil(rel/mult-1e-9);j*mult<rel+1-1e-9;j++){const idx=clipIdx(c,j);if(idx<0)continue;const tj=t+(j*mult-rel)*stepMs();
-      for(const n of c.notes)if(n.s===idx&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;const out=U.mode==='ct'&&!U.burn;
+      for(const n of c.notes)if(n.s===idx&&n.skip!==k){if(n.p!=null&&n.p<1&&Math.random()>n.p)continue;const out=(pm()==='ct'||(U.mode==='auto'&&P.ctSlot!=null&&U.follow))&&!U.burn;
         if(T.k==='d'&&n.r){for(let b=0;b<6;b++)if(n.r>>b&1)trig(ti,n.n,n.v,tj+b*D/6,Math.max(.15,mult/6),out,n.smp)}else trig(ti,n.n,n.v,tj+(n.m||0)*D/6,(n.l||1)*mult,out,n.smp)}
       for(const key in c.auto){const a=c.auto[key];if(a&&a[idx]!=null&&!(U.drag&&U.drag.ti===ti&&U.drag.key===key))setParam(ti,key,a[idx],tj,true)}}});
-  if(S.out&&U.clock&&!U.follow)for(let j=0;j<6;j++)send([0xF8],t+j*stepMs()/6)}
+  if(S.out&&U.clock&&!U.follow&&!autoHold())for(let j=0;j<6;j++)send([0xF8],t+j*stepMs()/6)}
 setInterval(()=>{const now=performance.now();
   if(S.play){if(nextT<now-200)nextT=now;while(nextT<now+35){gk++;onStep(gk,nextT);SQ.push([gk,nextT]);if(SQ.length>12)SQ.shift();nextT+=stepMs()}}
   touches.forEach(tc=>{if(!tc.iv)return;while(tc.next<now+25){fireTouch(tc,tc.next);tc.next+=tc.iv}})},8);
@@ -925,10 +925,10 @@ function listPorts(){const had=!!S.out;if(S.out&&S.out.state==='disconnected')S.
   const outs=[...S.acc.outputs.values()].filter(p=>p.state!=='disconnected'),ins=[...S.acc.inputs.values()].filter(p=>p.state!=='disconnected');$('ports').hidden=false;
   $('outSel').innerHTML='<option value="">Aucun</option>'+outs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');$('inSel').innerHTML='<option value="">Aucun</option>'+ins.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
   const fo=outs.find(p=>/circuit/i.test(p.name)),fi=ins.find(p=>/circuit/i.test(p.name));if(fo&&!S.out)setOut(fo.id);if(fi&&!S.inp)setIn(fi.id);if(S.out)$('outSel').value=S.out.id;if(S.inp)$('inSel').value=S.inp.id;upCt();
-  const has=!!S.out;if(has&&!had){toast('Circuit Tracks branché');autoSync('connect')}else if(!has&&had){toast('Circuit Tracks débranché');U.ctNames=null;U.ctRun=false}}
+  const has=!!S.out;if(has&&!had){toast('Circuit Tracks branché');autoSync('connect')}else if(!has&&had){toast('Circuit Tracks débranché');U.ctNames=null;U.ctRun=false;U.ctCrc=null;updSync()}}
 function setOut(id){S.out=id?S.acc.outputs.get(id)||null:null;if(S.out){U.snd=false;allParams()}upCt();drawSet()}
 function setIn(id){if(S.inp)S.inp.onmidimessage=null;S.inp=id?S.acc.inputs.get(id)||null:null;if(S.inp)S.inp.onmidimessage=onMsg}
-function upCt(){$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté, branche-le en USB';$('ctCon').hidden=!!S.out;$$('#tSet1,#tSet2').forEach(b=>b.classList.toggle('ctc',!!S.out))}
+function upCt(){if(typeof updSync==='function')updSync();$('ctState').textContent=S.out?'Connecté : '+S.out.name:'Circuit Tracks non connecté, branche-le en USB';$('ctCon').hidden=!!S.out;$$('#tSet1,#tSet2').forEach(b=>b.classList.toggle('ctc',!!S.out))}
 $('outSel').onchange=e=>setOut(e.target.value);$('inSel').onchange=e=>setIn(e.target.value);
 async function midiConnect(silent){if(S.acc){listPorts();return}if(!navigator.requestMIDIAccess){if(!silent)$('ctState').textContent='Ce navigateur n\'a pas le MIDI. Utilise Chrome sur ordinateur ou Android (pas sur iPhone).';return}try{try{S.acc=await navigator.requestMIDIAccess({sysex:true});S.sx=true}catch(x){S.acc=await navigator.requestMIDIAccess({sysex:false});S.sx=false}S.acc.onstatechange=()=>listPorts();listPorts()}catch(e){let inFrame=false;try{inFrame=window.top!==window}catch(x){inFrame=true}if(!silent)$('ctState').textContent=inFrame?'MIDI bloqué : l\'app est ouverte dans une page (Claude par exemple). Ouvre-la seule dans Chrome, depuis son adresse ou le fichier index.html.':'Accès MIDI refusé. Clique sur l\'icône à gauche de l\'adresse, mets « Appareils MIDI » sur Autoriser, puis réessaie.'}}
 $('ctCon').onclick=()=>midiConnect(false);
@@ -1110,7 +1110,7 @@ const NCS=(()=>{
 
 const ncsPatch=T=>T.pd?T.pd:(PACK&&T.patch!=null&&PACK.patches[T.patch]&&PACK.patches[T.patch].d.length>=340?Array.from(PACK.patches[T.patch].d):Array.from(INIT));
 async function ncsBytes(){const base=P.ncsId?await idbGet('ncsb:'+P.ncsId):null;return NCS.write(P,ncsPatch,base?new Uint8Array(base):null)}
-function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);Q.ncsId='n'+Date.now().toString(36);idbSet('ncsb:'+Q.ncsId,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
+function ncsOpen(bytes,label){autoVer('avant ouverture d\'un projet du CT');snap();const base=JSON.parse(JSON.stringify(P));const Q=NCS.read(bytes,base);delete Q.ctSlot;delete Q.syH;delete Q.syC;Q.ncsId='n'+Date.now().toString(36);idbSet('ncsb:'+Q.ncsId,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));restore(JSON.stringify(Q));P.tracks.forEach((T,ti)=>{if(T.k==='s')applyPatch(ti,false)});RT.forEach((r,i)=>{r.play=P.tracks[i].clips[0]?0:-1});renderAll();toast('« '+P.name+' » ouvert'+(label?' depuis '+label:''))}
 $('ncsOut').onclick=async()=>{const b=await ncsBytes();if(await saveFile((P.name||'morceau').replace(/[\\/:*?"<>|]/g,'')+'.ncs',b))toast('Projet exporté. Tu peux aussi l\'envoyer directement depuis l\'écran Machine.')};
 $('ncsIn').onclick=()=>$('ncsFile').click();
 $('ncsFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{let ab=await f.arrayBuffer();if(new Uint8Array(ab)[0]===0x50){const z=unzip(ab),inner=f.name.replace(/\.zip$/i,'');ab=await z.get(inner);if(!ab)throw new Error('Pas de projet .ncs dans ce fichier zip')}ncsOpen(new Uint8Array(ab),f.name);closeSheet()}catch(x){toast(x.message)}e.target.value=''};
@@ -1130,7 +1130,7 @@ $('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');
   if(act&&act.id===id){popup(b,[{l:'Retirer du téléphone',dng:1,f:()=>packDel(id)}]);return}packUse(id)});
 
 /* Qui joue : l'app (le CT sert de son, son séquenceur reste arrêté) ou le CT (l'app le démarre, suit le tempo et sert de télécommande) */
-U.mode=(()=>{try{return localStorage.getItem('ctc2-mode2')||'ct'}catch(e){return'ct'}})();U.clock=true;
+U.mode=(()=>{try{return localStorage.getItem('ctc2-mode3')||'auto'}catch(e){return'auto'}})();U.clock=true;
 /* Quand le CT mène (Play pressé sur le CT), l'app prend son tempo : 24 tops d'horloge par noire */
 const CK={t:[]};function ctTempo(){if(!U.follow)return;const now=performance.now();CK.t.push(now);if(CK.t.length>49)CK.t.shift();if(CK.t.length<25)return;
   const bpm=Math.round(60000/((now-CK.t[0])/(CK.t.length-1)*24));if(bpm>=40&&bpm<=240&&Math.abs(bpm-P.bpm)>=1){P.bpm=bpm;if(openSh==='shSet')drawSet()}}
@@ -1141,13 +1141,13 @@ const CK={t:[]};function ctTempo(){if(!U.follow)return;const now=performance.now
 function songToCT(el){if(!ctOk()){toast('Branche le CT en USB, l\'app le détecte toute seule');return}if(ctPackGuess()==null){autoSync('pack');return}
   const where=P.ctSlot!=null?'le projet '+(P.ctSlot+1):'un projet libre';
   popup(el,[{l:'Envoyer et ouvrir sur le CT',f:songGo},{l:'Annuler',f:()=>{}}]);toast('Le morceau va dans '+where+' du CT, qui l\'ouvre à la place du projet en cours. Sauve d\'abord sur le CT ce que tu y as fait.')}
-async function songGo(){if(U.xchg)return;const d=await ncsBytes(),port=ctPort(),pk=P.ctPack,ty=mTy('j');let slot=P.ctSlot,ok=false;closeSheet();sxBusy(true,'Envoi du morceau…');toast('Envoi du morceau au CT…');
+async function songGo(){if(U.xchg)return;const d=await ncsBytes(),port=ctPort(),pk=P.ctPack,ty=mTy('j');let slot=P.ctSlot,ok=false,crc=null;const hsh=songHash();closeSheet();sxBusy(true,'Envoi du morceau…');toast('Envoi du morceau au CT…');
   try{await CTX.session(port,async()=>{
       if(slot==null){for(let i=0;i<64;i++){if(await CTX.has(port,pk,i,ty)==null){slot=i;break}}if(slot==null)throw new Error('plus de projet libre sur le CT')}
       else{const old=await CTX.read(port,pk,slot,ty);if(old)await vaultAdd({kind:'j',pack:pk,slot,name:itemName('j',old),wav:old.buffer.slice(0)})}
-      await mPut(port,'j',slot,d,P.name);ok=true})}
+      await mPut(port,'j',slot,d,P.name);crc=await CTX.has(port,pk,slot,ty);ok=true})}
   catch(e){toast('Envoi impossible : '+e.message)}finally{sxBusy(false)}
-  if(ok){P.ctSlot=slot;save();U.ctOcc=null;setTimeout(()=>{send([0xCF,slot]);toast('« '+P.name+' » est sur le CT, projet '+(slot+1)+', et ouvert')},500)}}
+  if(ok){P.ctSlot=slot;P.syC=crc;U.ctCrc=crc;P.syH=hsh;save();updSync();U.ctOcc=null;setTimeout(()=>{send([0xCF,slot]);toast('« '+P.name+' » est sur le CT, projet '+(slot+1)+', et ouvert')},500)}}
 function drawPat(){const el=$('edPat'),{c}=curClip();el.hidden=!U.edPat||!c;if(el.hidden)return;const st=c.st||0,en=clipEnd(c),rt=c.rate==null?3:c.rate,dr=c.dir||0;
   el.innerHTML='<div class="pr"><span>Début</span><button class="sq" data-pa="st-">−</button><b>'+(st+1)+'</b><button class="sq" data-pa="st+">+</button><span style="min-width:0;margin-left:10px">Fin</span><button class="sq" data-pa="en-">−</button><b>'+(en+1)+'</b><button class="sq" data-pa="en+">+</button></div>'+
   '<div class="pr"><span>Vitesse</span>'+[7,6,5,4,3,2,1,0].map(v=>'<button class="sq'+(v===rt?' on':'')+'" data-pa="rate:'+v+'">'+RATE_N[v]+'</button>').join('')+'</div>'+
@@ -1162,11 +1162,37 @@ function burnGo(ti,row){if(S.play)stopPlay();closeSheet();const keep=RT.map(r=>r
   RT.forEach((r,i)=>{r.q=undefined;r.play=i===ti?row:-1});U.burn=true;U.clock=true;U.hintSt=1;startPlay();toast('Gravure du clip dans le CT…');
   setTimeout(()=>{stopPlay();U.clock=clk;U.burn=false;RT.forEach((r,i)=>r.play=keep[i]);upSession();toast('Fini. Si le CT n\'a pas défilé, allume le pad 31 (Shift + Save) et regrave. Éteins Rec.')},len*stepMs()+120)}
 function ctStartHint(){if(U.hintSt)return;U.hintSt=1;setTimeout(()=>{if(!S.play||U.ctTx)return;toast('Le CT ne démarre pas ? Sur le CT : Shift + Save, allume les pads 31 et 32, puis Play')},1800)}
-function setMode(m){U.mode=m;U.clock=true;try{localStorage.setItem('ctc2-mode2',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='ct'?'Le CT joue, l\'app le pilote':'L\'app joue sur le CT et le démarre')}
-$('tMode').onclick=()=>{setMode(U.mode==='ct'?'app':'ct');drawModeChip()};drawModeChip();
+function setMode(m){U.mode=m;U.clock=true;try{localStorage.setItem('ctc2-mode3',m)}catch(e){}if(S.play)stopPlay();drawSet();toast(m==='auto'?'Automatique : le CT joue quand il est à jour, sinon l\'app':m==='ct'?'Le CT joue, l\'app le pilote':'L\'app joue sur le CT et le démarre')}
+$('tMode').onclick=syncTap;setTimeout(updSync,0);
 $('modeSel').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
-function drawModeChip(){const b=$('tMode');if(b)b.innerHTML=U.mode==='ct'?'Joue : <b>CT</b>':'Joue : <b>app</b>'}
-function drawMode(){drawModeChip();$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes au CT et Play démarre aussi le CT : les patterns du CT jouent en même temps que les clips de l\'app. Pour enregistrer les notes de l\'app dans le CT, allume Rec sur le CT puis lance la lecture.'}
+function drawModeChip(){updSync()}
+/* Synchro du morceau avec son projet sur le CT : on compare une empreinte du morceau (app) et le CRC du projet (CT)
+   à ceux du dernier échange. Lire le CT est automatique ; écrire sur le CT demande toujours un toucher. */
+window.__dbg={get P(){return P},check:()=>{syncCheck(ctPort())}};const SYN={st:'off'},SYX={syH:1,syC:1,ctSlot:1,ctPack:1,ncsId:1,born:1,skip:1};
+function songHash(){const s=JSON.stringify(P,(k,v)=>SYX[k]?undefined:v);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function updSync(){const linked=P.ctSlot!=null,appCh=!linked||P.syH==null||songHash()!==P.syH||U.ctCrc===-1,ctCh=linked&&U.ctCrc!=null&&U.ctCrc!==-1&&U.ctCrc!==P.syC;let st,l,c;
+  if(!S.out){st='off';l=linked&&appCh?'À envoyer':'Sans CT';c=linked&&appCh?'#ffb347':'#6a6a70'}
+  else if(!linked){st='new';l='Pas sur le CT';c='#ffb347'}
+  else if(U.ctCrc==null){st='idle';l='CT branché';c='#6a6a70'}
+  else if(appCh&&ctCh){st='both';l='Deux versions';c='#ff7a7a'}
+  else if(ctCh){st='ct';l='Nouveau sur le CT';c='#5cc8ff'}
+  else if(appCh){st='app';l='À envoyer';c='#ffb347'}
+  else{st='ok';l='CT à jour';c='#4dd88a'}
+  SYN.st=st;const b=$('tMode');if(b)b.innerHTML='<i style="background:'+c+'"></i>'+l}
+/* Qui joue, en mode automatique : le CT quand son projet est à jour, sinon l'app */
+function pm(){return U.mode!=='auto'?U.mode:(S.out&&SYN.st==='ok'?'ct':'app')}
+const autoHold=()=>U.mode==='auto'&&P.ctSlot!=null&&pm()==='app'&&!U.burn;
+function syncTap(){const el=$('tMode'),st=SYN.st;
+  if(!S.out){toast(P.ctSlot!=null?'Pas de CT branché. Au prochain branchement, l\'app compare le morceau avec le CT':'Pas de CT branché : tu entends les sons du téléphone');return}
+  if(st==='new'||st==='app')songToCT(el);else if(st==='ct'){popup(el,[{l:'Récupérer la version du CT',f:songPull},{l:'Plus tard',f:()=>{}}]);toast('Le morceau a été modifié et sauvé sur le CT')}
+  else if(st==='both')syncAsk();else{toast('Vérification du CT…');autoSync('check')}}
+function syncAsk(){popup($('tMode'),[{l:'Prendre la version du CT',f:songPull},{l:'Envoyer la version de l\'app',f:songGo},{l:'Plus tard',f:()=>{}}]);toast('Le morceau a changé des deux côtés. L\'autre version est gardée, rien n\'est effacé')}
+async function songPull(){if(U.xchg||!ctOk()||P.ctSlot==null)return;const port=ctPort(),slot=P.ctSlot,pk=P.ctPack,ty=mTy('j');let d=null,crc=null;if(S.play)stopPlay();sxBusy(true,'Récupération du morceau…');
+  try{await CTX.session(port,async()=>{d=await CTX.read(port,pk,slot,ty);crc=await CTX.has(port,pk,slot,ty)})}catch(e){toast('Récupération impossible : '+e.message)}finally{sxBusy(false)}
+  if(d){ncsOpen(d,'le CT');P.ctSlot=slot;P.ctPack=pk;P.syC=crc;U.ctCrc=crc;P.syH=songHash();save();updSync();toast('Version du CT récupérée. L\'ancienne est dans les versions automatiques')}}
+async function syncCheck(port){if(P.ctSlot==null||P.ctPack==null)return;const c=await CTX.session(port,()=>CTX.has(port,P.ctPack,P.ctSlot,mTy('j')));U.ctCrc=c==null?-1:c;updSync();
+  if(SYN.st==='ct')await songPull();else if(SYN.st==='both')syncAsk();else if(SYN.st==='app')toast('Le morceau a changé dans l\'app : touche « À envoyer » pour mettre le CT à jour')}
+function drawMode(){drawModeChip();$$('#modeSel [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===U.mode));$('modeTxt').textContent=U.mode==='auto'?'L\'app choisit seule. Morceau à jour sur le CT : le CT le joue et l\'app le pilote. Morceau modifié dans l\'app : l\'app joue ses notes sur les sons du CT, jusqu\'au prochain envoi.':U.mode==='ct'?'Le CT et l\'app ne font qu\'un : Play ici démarre le CT, Play sur le CT démarre l\'app (sur le CT, Shift + Save, pads 31 et 32 allumés). Tu gardes la main sur les pads, les effets, le pad XY et le mixer. Les clips de l\'app ne sont pas envoyés':'L\'app envoie ses notes au CT et Play démarre aussi le CT : les patterns du CT jouent en même temps que les clips de l\'app. Pour enregistrer les notes de l\'app dans le CT, allume Rec sur le CT puis lance la lecture.'}
 
 /* App installable (mobile et ordinateur) et utilisable hors ligne, quand elle est servie depuis son adresse */
 (()=>{let top=true;try{top=window.top===window}catch(e){top=false}if(top&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
@@ -1270,7 +1296,8 @@ async function autoRun(){if(!AS.want||AS.busy||!ctOk())return;if(!ctIdle()){AS.t
     let moved=0;for(const j of toSend()){if(!ctName(j.i))continue;const t=freeSlot(0);if(t<0)break;PACK.samples[t]=j.x;PACK.samples[j.i]=emptySmp(j.i);P.tracks.forEach(T=>{if(T.smp===j.i)T.smp=t});moved++}
     if(moved){saveUser();save()}
     const n=toSend().length;if(n){await ctSend(false);if(!U.ctNeed)toast(n>1?n+' sons envoyés au CT':'Son envoyé au CT')}
-    else toast('CT synchronisé : '+Object.keys(U.ctNames).length+' sons sur le pack '+(P.ctPack+1));
+    else if(P.ctSlot==null)toast('CT synchronisé : '+Object.keys(U.ctNames).length+' sons sur le pack '+(P.ctPack+1));
+    await syncCheck(port);
   }catch(e){toast('Synchro avec le CT impossible : '+e.message)}finally{AS.busy=false;if(openSh==='shSmp')drawSons();if(U.view==='ses')renderSession();if(AS.want)AS.t=setTimeout(autoRun,500)}}
 $('ctPk').addEventListener('click',e=>{if(e.target.closest('[data-pk]'))setTimeout(()=>{ctPackKeep();autoSync('pack')},0)});
 (async()=>{if(!navigator.requestMIDIAccess)return;try{if(window.top!==window)return}catch(e){return}let st='prompt';try{st=(await navigator.permissions.query({name:'midi',sysex:true})).state}catch(e){}
